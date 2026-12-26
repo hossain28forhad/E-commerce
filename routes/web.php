@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
 use Illuminate\Support\Facades\Route;
-
+use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Customer\AccountController;
+use Illuminate\Support\Facades\Auth;
 
 /*
 |--------------------------------------------------------------------------
@@ -39,6 +41,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::post('/logout', [AdminLoginController::class, 'destroy'])
             ->name('logout');
+
+        // Category Management
+        Route::get('/categories/data', [CategoryController::class, 'data'])
+            ->name('categories.data');
+
+        Route::resource('categories', CategoryController::class)
+            ->except(['show', 'create', 'edit']);
     });
 });
 
@@ -63,6 +72,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [CustomerAuthController::class, 'register'])
         ->name('register.store');
 });
+
+Route::post('/logout', function (Request $request) {
+    Auth::logout();
+
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login')
+        ->with('success', 'You have been logged out successfully.');
+})->middleware('auth')->name('logout');
 
 
 /*
