@@ -15,5 +15,12 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "datatables.net": "^3.1.8",
+        "datatables.net-dt": "^3.1.8",
+        "jquery": "^3.7.1",
+        "sweetalert2": "^11.26.33",
+        "toastr": "^2.1.4"
     }
 }
