@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Product extends Model
+{
+    protected $fillable = [
+        'category_id',
+        'name',
+        'slug',
+        'sku',
+        'image',
+        'short_description',
+        'description',
+        'price',
+        'discount_price',
+        'stock_quantity',
+        'is_active',
+        'is_featured',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'discount_price' => 'decimal:2',
+            'stock_quantity' => 'integer',
+            'is_active' => 'boolean',
+            'is_featured' => 'boolean',
+        ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function getEffectivePriceAttribute(): string
+    {
+        return $this->discount_price !== null
+            && $this->discount_price < $this->price
+                ? $this->discount_price
+                : $this->price;
+    }
+}

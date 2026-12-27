@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Customer\AccountController;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Admin\ProductController;
 
 /*
 |--------------------------------------------------------------------------
@@ -47,6 +48,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('categories.data');
 
         Route::resource('categories', CategoryController::class)
+            ->except(['show', 'create', 'edit']);
+
+        // Product Management
+        Route::get('/products/data', [ProductController::class, 'data'])
+            ->name('products.data');
+
+        Route::resource('products', ProductController::class)
             ->except(['show', 'create', 'edit']);
     });
 });

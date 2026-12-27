@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class ProductController extends Controller
+{
+    /**
+     * Display product management page.
+     */
+    public function index()
+    {
+        $categories = Category::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('admin.products.index', compact('categories'));
+    }
+
+    /**
+     * Return products for DataTable AJAX.
+     */
+    public function data(): JsonResponse
+    {
+        $products = Product::with('category')
+            ->latest()
+            ->get()
+            ->map(function (Product $product) {
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                    'sku' => $product->sku,
+                    'category' => $product->category?->name,
+                    'category_id' => $product->category_id,
+
+                    'image' => $product->image
+                        ? Storage::url($product->image)
+                        : null,
+
+                    'price' => $product->price,
+                    'discount_price' => $product->discount_price,
+                    'stock_quantity' => $product->stock_quantity,
+
+                    'is_active' => $product->is_active,
+                    'is_featured' => $product->is_featured,
+
+                    'short_description' => $product->short_description,
+                    'description' => $product->description,
+
+                    'created_at' => $product->created_at?->format('d M Y'),
+                ];
+            });
+
+        return response()->json([
+            'data' => $products,
+        ]);
+    }
+
+    /**
+     * Store a new product.
+     */
+    public function store(StoreProductRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        // Generate slug automatically from product name if not provided.
+        $validated['slug'] = $this->generateSlug(
+            $validated['slug'] ?? $validated['name']
+        );
+
+        $validated['is_active'] = $request->boolean('is_active');
+        $validated['is_featured'] = $request->boolean('is_featured');
+
+        // Upload product image.
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')
+                ->store('products', 'public');
+        }
+
+        $product = Product::create($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Product created successfully.',
+            'product' => $product,
+        ], 201);
+    }
+
+    /**
+     * Update an existing product.
+     */
+    public function update(
+        UpdateProductRequest $request,
+        Product $product
+    ): JsonResponse {
+        $validated = $request->validated();
+
+        // Generate unique slug and ignore current product.
+        $validated['slug'] = $this->generateSlug(
+            $validated['slug'] ?? $validated['name'],
+            $product->id
+        );
+
+        $validated['is_active'] = $request->boolean('is_active');
+        $validated['is_featured'] = $request->boolean('is_featured');
+
+        // Replace old image if a new image is uploaded.
+        if ($request->hasFile('image')) {
+
+            if ($product->image) {
+                Storage::disk('public')->delete($product->image);
+            }
+
+            $validated['image'] = $request->file('image')
+                ->store('products', 'public');
+        }
+
+        $product->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Product updated successfully.',
+        ]);
+    }
+
+    /**
+     * Delete a product.
+     */
+    public function destroy(Product $product): JsonResponse
+    {
+        // Delete product image from storage.
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+        }
+
+        $product->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Product deleted successfully.',
+        ]);
+    }
+
+    /**
+     * Generate a unique product slug.
+     */
+    private function generateSlug(
+        string $value,
+        ?int $ignoreId = null
+    ): string {
+        $original = Str::slug($value);
+
+        // Handle names containing no slug-compatible characters.
+        if ($original === '') {
+            $original = 'product';
+        }
+
+        $slug = $original;
+        $counter = 1;
+
+        while (
+            Product::where('slug', $slug)
+            ->when(
+                $ignoreId,
+                fn($query) => $query->where('id', '!=', $ignoreId)
+            )
+            ->exists()
+        ) {
+            $slug = $original . '-' . $counter++;
+        }
+
+        return $slug;
+    }
+}
