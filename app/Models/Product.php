@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\ProductVariation;
 
 class Product extends Model
 {
@@ -42,7 +44,12 @@ class Product extends Model
     {
         return $this->discount_price !== null
             && $this->discount_price < $this->price
-                ? $this->discount_price
-                : $this->price;
+            ? $this->discount_price
+            : $this->price;
+    }
+
+    public function variations(): HasMany
+    {
+        return $this->hasMany(ProductVariation::class);
     }
 }

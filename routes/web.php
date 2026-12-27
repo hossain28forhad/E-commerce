@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Customer\AccountController;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductVariationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -55,6 +56,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('products.data');
 
         Route::resource('products', ProductController::class)
+            ->except(['show', 'create', 'edit']);
+
+        // Product Variations
+        Route::get('/product-variations/data', [ProductVariationController::class, 'data'])
+            ->name('product-variations.data');
+
+        Route::resource('product-variations', ProductVariationController::class)
             ->except(['show', 'create', 'edit']);
     });
 });
