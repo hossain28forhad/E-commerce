@@ -1,7 +1,6 @@
+@extends('layouts.admin')
 
-@extends('layouts.guest')
-
-@section('title', 'Admin Dashboard')
+@section('page_title', 'Dashboard')
 @section('content_width', 'max-w-7xl')
 
 @section('content')
@@ -56,7 +55,7 @@
                 <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                            d="M4 6h7v7H4zM15 6h5v5h-5zM15 15h5v5h-5zM4 17h7v3H4z"/>
+                            d="M4 6h7v7H4zM15 6h5v5h-5zM15 15h5v5h-5zM4 17h7v3H4z" />
                     </svg>
                 </div>
                 <span class="text-xs font-medium text-gray-400">Management</span>
@@ -74,19 +73,22 @@
             <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
             </div>
             <h3 class="mt-5 text-2xl font-bold text-gray-900">Products</h3>
             <p class="mt-1 text-sm text-gray-500">Product management</p>
-            <span class="mt-5 inline-block text-xs font-medium text-gray-400">Coming soon</span>
+            <a href="{{ route('admin.product-variations.index') }}"
+                class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600">
+                <span>Product Variations</span>
+            </a>
         </div>
 
         <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
             <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 text-green-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                        d="M3 3h2l2.4 12.5a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6M10 21h.01M18 21h.01"/>
+                        d="M3 3h2l2.4 12.5a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6M10 21h.01M18 21h.01" />
                 </svg>
             </div>
             <h3 class="mt-5 text-2xl font-bold text-gray-900">Orders</h3>
@@ -98,7 +100,7 @@
             <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                        d="M17 20h5v-2a4 4 0 00-5.9-3.5M17 20H7m10 0v-2c0-.7-.2-1.4-.5-2M7 20H2v-2a4 4 0 015.9-3.5M7 20v-2c0-.7.2-1.4.5-2m0 0a5 5 0 019 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a3 3 0 11-6 0 3 3 0 016 0zM9 10a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        d="M17 20h5v-2a4 4 0 00-5.9-3.5M17 20H7m10 0v-2c0-.7-.2-1.4-.5-2M7 20H2v-2a4 4 0 015.9-3.5M7 20v-2c0-.7.2-1.4.5-2m0 0a5 5 0 019 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a3 3 0 11-6 0 3 3 0 016 0zM9 10a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
             </div>
             <h3 class="mt-5 text-2xl font-bold text-gray-900">Customers</h3>
@@ -125,7 +127,7 @@
                     <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 transition group-hover:bg-red-600 group-hover:text-white">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 4v16m8-8H4"/>
+                                d="M12 4v16m8-8H4" />
                         </svg>
                     </div>
                     <div class="min-w-0 flex-1">
@@ -139,7 +141,7 @@
                     <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/>
+                                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
                         </svg>
                     </div>
                     <div>
@@ -153,7 +155,7 @@
                     <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M3 3h2l2.4 12.5a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6"/>
+                                d="M3 3h2l2.4 12.5a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6" />
                         </svg>
                     </div>
                     <div>
@@ -167,7 +169,7 @@
                     <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M17 20h5v-2a4 4 0 00-5.9-3.5M7 20H2v-2a4 4 0 015.9-3.5M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                d="M17 20h5v-2a4 4 0 00-5.9-3.5M7 20H2v-2a4 4 0 015.9-3.5M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                     </div>
                     <div>
@@ -228,7 +230,7 @@
                     class="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-600 hover:text-white">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                     </svg>
                     Sign Out
                 </button>

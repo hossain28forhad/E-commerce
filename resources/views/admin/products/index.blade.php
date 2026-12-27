@@ -1,6 +1,6 @@
-@extends('layouts.guest')
+@extends('layouts.admin')
 
-@section('title', 'Product Management')
+@section('page_title', 'Products')
 @section('content_width', 'max-w-7xl')
 
 @section('content')
