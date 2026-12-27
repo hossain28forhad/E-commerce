@@ -81,11 +81,12 @@
                     Orders
                 </a>
 
-                <div class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-gray-400">
+                <a href="{{ route('admin.customers.index') }}"
+                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+                    {{ request()->routeIs('admin.customers.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
                     <span class="text-lg">♙</span>
                     Customers
-                    <span class="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-[10px]">Soon</span>
-                </div>
+                </a>
 
             </nav>
 

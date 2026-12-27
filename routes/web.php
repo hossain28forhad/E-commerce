@@ -17,6 +17,8 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Admin\OrderController;
 
+use App\Http\Controllers\Admin\CustomerController;
+
 /*
 |--------------------------------------------------------------------------
 | Customer Storefront
@@ -114,7 +116,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->except(['show', 'create', 'edit']);
 
         // Order Management
-        // Order Management
         Route::get('/orders/data', [OrderController::class, 'data'])
             ->name('orders.data');
 
@@ -126,6 +127,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/orders', [OrderController::class, 'index'])
             ->name('orders.index');
+
+        Route::get('/customers/data', [CustomerController::class, 'data'])
+            ->name('customers.data');
+
+        Route::get('/customers/{customer}', [CustomerController::class, 'show'])
+            ->name('customers.show');
+
+        Route::patch('/customers/{customer}/status', [CustomerController::class, 'updateStatus'])
+            ->name('customers.update-status');
+
+        Route::get('/customers', [CustomerController::class, 'index'])
+            ->name('customers.index');
     });
 });
 
