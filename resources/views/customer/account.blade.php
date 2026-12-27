@@ -41,6 +41,11 @@
 
     <div class="mt-6 flex flex-wrap gap-3">
 
+        <a href="{{ route('customer.orders.index') }}"
+            class="inline-flex rounded-lg bg-red-600 px-5 py-3 font-semibold text-white hover:bg-red-700">
+            My Orders
+        </a>
+
         <a href="{{ route('home') }}"
             class="rounded-lg border border-gray-300 px-5 py-3 text-sm font-semibold hover:bg-gray-50">
             Continue Shopping

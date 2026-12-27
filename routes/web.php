@@ -11,16 +11,64 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductVariationController;
 
+use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Admin\OrderController;
+
 /*
 |--------------------------------------------------------------------------
-| Home
+| Customer Storefront
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::get('/', [StorefrontController::class, 'home'])
+    ->name('home');
 
+Route::get('/shop', [StorefrontController::class, 'shop'])
+    ->name('shop');
+
+Route::get('/products/{slug}', [StorefrontController::class, 'show'])
+    ->name('products.show');
+
+
+/*
+|--------------------------------------------------------------------------
+| Shopping Cart
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/cart', [CartController::class, 'index'])
+    ->name('cart.index');
+
+Route::post('/cart/add', [CartController::class, 'add'])
+    ->name('cart.add');
+
+Route::patch('/cart/update/{key}', [CartController::class, 'update'])
+    ->name('cart.update');
+
+Route::delete('/cart/remove/{key}', [CartController::class, 'remove'])
+    ->name('cart.remove');
+
+Route::delete('/cart/clear', [CartController::class, 'clear'])
+    ->name('cart.clear');
+
+
+/*
+|--------------------------------------------------------------------------
+| Checkout
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/checkout', [CheckoutController::class, 'index'])
+    ->name('checkout.index');
+
+Route::post('/checkout/place-order', [CheckoutController::class, 'placeOrder'])
+    ->name('checkout.place');
+
+Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])
+    ->name('checkout.success');
 
 /*
 |--------------------------------------------------------------------------
@@ -64,6 +112,20 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('product-variations', ProductVariationController::class)
             ->except(['show', 'create', 'edit']);
+
+        // Order Management
+        // Order Management
+        Route::get('/orders/data', [OrderController::class, 'data'])
+            ->name('orders.data');
+
+        Route::get('/orders/{order}', [OrderController::class, 'show'])
+            ->name('orders.show');
+
+        Route::put('/orders/{order}/status', [OrderController::class, 'updateStatus'])
+            ->name('orders.update-status');
+
+        Route::get('/orders', [OrderController::class, 'index'])
+            ->name('orders.index');
     });
 });
 
@@ -100,6 +162,7 @@ Route::post('/logout', function (Request $request) {
 })->middleware('auth')->name('logout');
 
 
+
 /*
 |--------------------------------------------------------------------------
 | Customer Account
@@ -108,9 +171,18 @@ Route::post('/logout', function (Request $request) {
 
 Route::middleware(['auth', 'customer'])->group(function () {
 
+    // Customer Dashboard
     Route::get('/my-account', [AccountController::class, 'index'])
         ->name('customer.account');
 
+    // Customer Orders
+    Route::get('/my-account/orders', [CustomerOrderController::class, 'index'])
+        ->name('customer.orders.index');
+
+    Route::get('/my-account/orders/{order}', [CustomerOrderController::class, 'show'])
+        ->name('customer.orders.show');
+
+    // Customer Logout
     Route::post('/logout', [CustomerAuthController::class, 'logout'])
         ->name('logout');
 });

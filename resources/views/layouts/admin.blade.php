@@ -74,11 +74,12 @@
                     Sales
                 </p>
 
-                <div class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-gray-400">
+                <a href="{{ route('admin.orders.index') }}"
+                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+                    {{ request()->routeIs('admin.orders.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
                     <span class="text-lg">▤</span>
                     Orders
-                    <span class="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-[10px]">Soon</span>
-                </div>
+                </a>
 
                 <div class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-gray-400">
                     <span class="text-lg">♙</span>
@@ -150,15 +151,15 @@
                 <div class="mx-auto w-full @yield('content_width', 'max-w-7xl')">
 
                     @if(session('success'))
-                        <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-                            {{ session('success') }}
-                        </div>
+                    <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                        {{ session('success') }}
+                    </div>
                     @endif
 
                     @if(session('error'))
-                        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                            {{ session('error') }}
-                        </div>
+                    <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {{ session('error') }}
+                    </div>
                     @endif
 
                     @yield('content')
@@ -174,7 +175,7 @@
 
     {{-- Mobile Sidebar Script --}}
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             const sidebar = document.getElementById('adminSidebar');
             const overlay = document.getElementById('sidebarOverlay');
             const openBtn = document.getElementById('openSidebar');
@@ -200,4 +201,5 @@
 
     @stack('scripts')
 </body>
+
 </html>
