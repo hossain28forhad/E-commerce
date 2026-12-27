@@ -3,6 +3,12 @@
 @section('title', 'Checkout')
 
 @section('content')
+@php
+    $appliedCoupon = session('applied_coupon');
+    $couponDiscount = (float) ($appliedCoupon['discount'] ?? 0);
+    $finalTotal = max(0, $subtotal - $couponDiscount);
+@endphp
+
 <div class="mx-auto max-w-7xl px-4 py-10">
 
     <h1 class="mb-8 text-3xl font-bold text-gray-900">
@@ -142,10 +148,63 @@
                     @endforeach
                 </div>
 
+                {{-- Coupon Section --}}
+                <div class="mt-6 border-b border-gray-200 pb-5">
+                    <h3 class="mb-3 font-semibold text-gray-900">
+                        Have a Coupon?
+                    </h3>
+
+                    <div id="couponInputSection"
+                        class="{{ $appliedCoupon ? 'hidden' : '' }}">
+
+                        <div class="flex gap-2">
+                            <input type="text"
+                                id="couponCode"
+                                placeholder="Enter coupon code"
+                                class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm uppercase focus:border-red-500 focus:outline-none">
+
+                            <button type="button"
+                                id="applyCouponBtn"
+                                class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
+                                Apply
+                            </button>
+                        </div>
+
+                        <p id="couponError"
+                            class="mt-2 hidden text-sm text-red-600"></p>
+                    </div>
+
+                    <div id="appliedCouponSection"
+                        class="{{ $appliedCoupon ? '' : 'hidden' }}">
+
+                        <div class="flex items-center justify-between rounded-lg border border-green-200 bg-green-50 p-3">
+                            <div>
+                                <p class="text-sm font-bold text-green-700"
+                                    id="appliedCouponCode">
+                                    {{ $appliedCoupon['code'] ?? '' }}
+                                </p>
+                                <p class="mt-1 text-xs text-green-600">
+                                    Coupon applied successfully
+                                </p>
+                            </div>
+
+                            <button type="button"
+                                id="removeCouponBtn"
+                                class="text-sm font-semibold text-red-600 hover:text-red-700">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Price Summary --}}
                 <div class="mt-5 space-y-3">
+
                     <div class="flex justify-between text-gray-600">
                         <span>Subtotal</span>
-                        <span>৳{{ number_format($subtotal, 2) }}</span>
+                        <span id="subtotalAmount">
+                            ৳{{ number_format($subtotal, 2) }}
+                        </span>
                     </div>
 
                     <div class="flex justify-between text-gray-600">
@@ -153,10 +212,21 @@
                         <span>৳0.00</span>
                     </div>
 
+                    <div id="discountRow"
+                        class="{{ $couponDiscount > 0 ? '' : 'hidden' }} flex justify-between text-green-600">
+                        <span>Coupon Discount</span>
+                        <span id="discountAmount">
+                            -৳{{ number_format($couponDiscount, 2) }}
+                        </span>
+                    </div>
+
                     <div class="flex justify-between border-t border-gray-200 pt-4 text-lg font-bold text-gray-900">
                         <span>Total</span>
-                        <span>৳{{ number_format($subtotal, 2) }}</span>
+                        <span id="totalAmount">
+                            ৳{{ number_format($finalTotal, 2) }}
+                        </span>
                     </div>
+
                 </div>
 
                 <a href="{{ route('cart.index') }}"
@@ -170,3 +240,122 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+window.addEventListener('jquery:ready', function () {
+    const $ = window.jQuery;
+
+    $.ajaxSetup({
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'Accept': 'application/json'
+        }
+    });
+
+    function formatMoney(amount) {
+        return '৳' + Number(amount).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function showCouponError(message) {
+        $('#couponError').text(message).removeClass('hidden');
+    }
+
+    function updateCouponSummary(coupon) {
+        $('#appliedCouponCode').text(coupon.code);
+        $('#discountAmount').text('-' + formatMoney(coupon.discount));
+        $('#totalAmount').text(formatMoney(coupon.total));
+
+        $('#discountRow').removeClass('hidden').addClass('flex');
+        $('#couponInputSection').addClass('hidden');
+        $('#appliedCouponSection').removeClass('hidden');
+
+        $('#couponError').addClass('hidden').text('');
+        $('#couponCode').val('');
+    }
+
+    $('#applyCouponBtn').on('click', function () {
+        const code = $('#couponCode').val().trim();
+
+        if (!code) {
+            showCouponError('Please enter a coupon code.');
+            return;
+        }
+
+        const button = $(this);
+
+        button.prop('disabled', true).text('Applying...');
+        $('#couponError').addClass('hidden').text('');
+
+        $.ajax({
+            url: '{{ route("coupon.apply") }}',
+            method: 'POST',
+            data: { code: code },
+
+            success: function (response) {
+                if (response.success) {
+                    updateCouponSummary(response.coupon);
+                    toastr.success(response.message);
+                }
+            },
+
+            error: function (xhr) {
+                const message = xhr.responseJSON?.message
+                    || 'Unable to apply coupon.';
+
+                showCouponError(message);
+            },
+
+            complete: function () {
+                button.prop('disabled', false).text('Apply');
+            }
+        });
+    });
+
+    $('#couponCode').on('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            $('#applyCouponBtn').trigger('click');
+        }
+    });
+
+    $('#removeCouponBtn').on('click', function () {
+        const button = $(this);
+
+        button.prop('disabled', true).text('Removing...');
+
+        $.ajax({
+            url: '{{ route("coupon.remove") }}',
+            method: 'DELETE',
+
+            success: function (response) {
+                $('#appliedCouponSection').addClass('hidden');
+                $('#couponInputSection').removeClass('hidden');
+
+                $('#discountRow').addClass('hidden').removeClass('flex');
+
+                $('#totalAmount').text(
+                    $('#subtotalAmount').text()
+                );
+
+                $('#couponCode').val('');
+                toastr.success(response.message);
+            },
+
+            error: function (xhr) {
+                toastr.error(
+                    xhr.responseJSON?.message || 'Unable to remove coupon.'
+                );
+            },
+
+            complete: function () {
+                button.prop('disabled', false).text('Remove');
+            }
+        });
+    });
+});
+</script>
+@endpush

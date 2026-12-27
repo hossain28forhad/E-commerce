@@ -18,6 +18,8 @@ use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Admin\OrderController;
 
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\CouponApplyController;
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +36,12 @@ Route::get('/shop', [StorefrontController::class, 'shop'])
 Route::get('/products/{slug}', [StorefrontController::class, 'show'])
     ->name('products.show');
 
+// Coupon Apply / Remove
+Route::post('/coupon/apply', [CouponApplyController::class, 'apply'])
+    ->name('coupon.apply');
+
+Route::delete('/coupon/remove', [CouponApplyController::class, 'remove'])
+    ->name('coupon.remove');
 
 /*
 |--------------------------------------------------------------------------
@@ -139,6 +147,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/customers', [CustomerController::class, 'index'])
             ->name('customers.index');
+
+        // Coupon Management
+        Route::get('/coupons/data', [CouponController::class, 'data'])
+            ->name('coupons.data');
+
+        Route::get('/coupons/{coupon}', [CouponController::class, 'show'])
+            ->name('coupons.show');
+
+        Route::post('/coupons', [CouponController::class, 'store'])
+            ->name('coupons.store');
+
+        Route::put('/coupons/{coupon}', [CouponController::class, 'update'])
+            ->name('coupons.update');
+
+        Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy'])
+            ->name('coupons.destroy');
+
+        Route::get('/coupons', [CouponController::class, 'index'])
+            ->name('coupons.index');
     });
 });
 

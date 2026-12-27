@@ -88,6 +88,14 @@
                     Customers
                 </a>
 
+
+                <a href="{{ route('admin.coupons.index') }}"
+                    class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600">
+                    <i class="fas fa-ticket-alt"></i>
+                    <span>Coupons</span>
+                </a>
+
+
             </nav>
 
             {{-- Sidebar Footer --}}

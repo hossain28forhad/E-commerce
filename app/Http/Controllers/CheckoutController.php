@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Coupon;
+use App\Models\CouponUsage;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariation;
@@ -14,9 +16,6 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    /**
-     * Display checkout page.
-     */
     public function index()
     {
         $cart = Session::get('cart', []);
@@ -39,9 +38,6 @@ class CheckoutController extends Controller
         ));
     }
 
-    /**
-     * Place customer order.
-     */
     public function placeOrder(Request $request)
     {
         $validated = $request->validate([
@@ -59,11 +55,20 @@ class CheckoutController extends Controller
                 ->with('error', 'Your cart is empty.');
         }
 
-        $order = DB::transaction(function () use ($validated, $cart) {
+        // Read coupon information from session.
+        $appliedCoupon = Session::get('applied_coupon');
 
+        $order = DB::transaction(function () use (
+            $validated,
+            $cart,
+            $appliedCoupon
+        ) {
             $orderItems = [];
             $subtotal = 0;
 
+            /*
+             * Validate products, variations and stock.
+             */
             foreach ($cart as $key => $item) {
 
                 $product = Product::where('is_active', true)
@@ -103,7 +108,8 @@ class CheckoutController extends Controller
 
                 if ($quantity < 1 || $quantity > $stock) {
                     throw ValidationException::withMessages([
-                        'cart' => $product->name . ' has insufficient stock. Available: ' . $stock,
+                        'cart' => $product->name
+                            . ' has insufficient stock. Available: ' . $stock,
                     ]);
                 }
 
@@ -140,28 +146,121 @@ class CheckoutController extends Controller
                 ];
             }
 
-            // Shipping charge is currently zero.
-            $shippingCharge = 0;
+            /*
+             * Validate coupon again inside transaction.
+             */
+            $coupon = null;
             $discount = 0;
-            $total = $subtotal + $shippingCharge - $discount;
 
+            if ($appliedCoupon) {
+
+                $coupon = Coupon::where('id', $appliedCoupon['coupon_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    !$coupon ||
+                    $coupon->code !== $appliedCoupon['code'] ||
+                    !$coupon->isValid()
+                ) {
+                    throw ValidationException::withMessages([
+                        'coupon' => 'This coupon is no longer available.',
+                    ]);
+                }
+
+                if ($subtotal < (float) $coupon->min_order_amount) {
+                    throw ValidationException::withMessages([
+                        'coupon' => 'Your order does not meet the minimum amount for this coupon.',
+                    ]);
+                }
+
+                /*
+                 * Check per-customer usage limit.
+                 */
+                if ($coupon->per_customer_limit !== null) {
+
+                    $usageQuery = CouponUsage::where(
+                        'coupon_id',
+                        $coupon->id
+                    );
+
+                    if (Auth::check()) {
+                        $usageQuery->where('user_id', Auth::id());
+                    } else {
+                        $usageQuery->where(function ($query) use ($validated) {
+                            $query->where(
+                                'customer_phone',
+                                $validated['phone']
+                            );
+
+                            if (!empty($validated['email'])) {
+                                $query->orWhereRaw(
+                                    'LOWER(customer_email) = ?',
+                                    [strtolower($validated['email'])]
+                                );
+                            }
+                        });
+                    }
+
+                    if ($usageQuery->count() >= $coupon->per_customer_limit) {
+                        throw ValidationException::withMessages([
+                            'coupon' => 'You have reached the usage limit for this coupon.',
+                        ]);
+                    }
+                }
+
+                // Calculate discount using fresh database subtotal.
+                $discount = $coupon->calculateDiscount($subtotal);
+
+                if ($discount <= 0) {
+                    throw ValidationException::withMessages([
+                        'coupon' => 'This coupon cannot be applied to your order.',
+                    ]);
+                }
+            }
+
+            /*
+             * Calculate final order amount.
+             */
+            $shippingCharge = 0;
+
+            $discount = round($discount, 2);
+
+            $total = max(
+                0,
+                round($subtotal + $shippingCharge - $discount, 2)
+            );
+
+            /*
+             * Create order.
+             */
             $order = Order::create([
                 'user_id' => Auth::id(),
+                'coupon_id' => $coupon?->id,
+                'coupon_code' => $coupon?->code,
+
                 'order_number' => 'ORD-' . now()->format('Ymd') . '-' . Str::upper(Str::random(6)),
+
                 'customer_name' => $validated['customer_name'],
                 'phone' => $validated['phone'],
                 'email' => $validated['email'] ?? null,
                 'shipping_address' => $validated['shipping_address'],
+
                 'subtotal' => $subtotal,
                 'shipping_charge' => $shippingCharge,
                 'discount' => $discount,
                 'total' => $total,
+
                 'payment_method' => 'cod',
                 'payment_status' => 'pending',
                 'order_status' => 'pending',
+
                 'customer_note' => $validated['customer_note'] ?? null,
             ]);
 
+            /*
+             * Create order items and reduce stock.
+             */
             foreach ($orderItems as $orderItem) {
 
                 $order->items()->create([
@@ -175,7 +274,6 @@ class CheckoutController extends Controller
                     'total' => $orderItem['total'],
                 ]);
 
-                // Reduce stock.
                 if ($orderItem['variation_model']) {
                     $orderItem['variation_model']->decrement(
                         'stock_quantity',
@@ -189,11 +287,31 @@ class CheckoutController extends Controller
                 }
             }
 
+            /*
+             * Record coupon usage and increment usage count.
+             */
+            if ($coupon) {
+
+                CouponUsage::create([
+                    'coupon_id' => $coupon->id,
+                    'order_id' => $order->id,
+                    'user_id' => Auth::id(),
+                    'customer_email' => $validated['email'] ?? null,
+                    'customer_phone' => $validated['phone'],
+                    'discount_amount' => $discount,
+                ]);
+
+                $coupon->increment('used_count');
+            }
+
             return $order;
         });
 
-        // Clear cart only after successful order creation.
-        Session::forget('cart');
+        // Clear session only after successful transaction.
+        Session::forget([
+            'cart',
+            'applied_coupon',
+        ]);
 
         if (!Auth::check()) {
             Session::put('guest_order_id', $order->id);
@@ -203,9 +321,6 @@ class CheckoutController extends Controller
             ->with('success', 'Your order has been placed successfully.');
     }
 
-    /**
-     * Display order confirmation.
-     */
     public function success(Order $order)
     {
         if (Auth::check()) {
