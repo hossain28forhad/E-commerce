@@ -46,6 +46,7 @@ class CheckoutController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'shipping_address' => ['required', 'string', 'max:2000'],
             'customer_note' => ['nullable', 'string', 'max:2000'],
+            'payment_method' => ['required', 'in:cod,bkash,nagad'],
         ]);
 
         $cart = Session::get('cart', []);
@@ -251,7 +252,7 @@ class CheckoutController extends Controller
                 'discount' => $discount,
                 'total' => $total,
 
-                'payment_method' => 'cod',
+                'payment_method' => $validated['payment_method'],
                 'payment_status' => 'pending',
                 'order_status' => 'pending',
 

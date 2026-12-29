@@ -22,10 +22,14 @@ class Order extends Model
         'total',
         'payment_method',
         'payment_status',
+        'transaction_id',
+        'payment_reference',
+        'paid_at',
         'order_status',
         'customer_note',
         'coupon_id',
         'coupon_code',
+        'payment_verification_note',
     ];
 
     protected function casts(): array
@@ -35,6 +39,7 @@ class Order extends Model
             'shipping_charge' => 'decimal:2',
             'discount' => 'decimal:2',
             'total' => 'decimal:2',
+            'paid_at' => 'datetime',
         ];
     }
 

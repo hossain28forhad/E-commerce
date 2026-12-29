@@ -4,9 +4,9 @@
 
 @section('content')
 @php
-    $appliedCoupon = session('applied_coupon');
-    $couponDiscount = (float) ($appliedCoupon['discount'] ?? 0);
-    $finalTotal = max(0, $subtotal - $couponDiscount);
+$appliedCoupon = session('applied_coupon');
+$couponDiscount = (float) ($appliedCoupon['discount'] ?? 0);
+$finalTotal = max(0, $subtotal - $couponDiscount);
 @endphp
 
 <div class="mx-auto max-w-7xl px-4 py-10">
@@ -92,16 +92,71 @@
                         placeholder="Any special instructions?">{{ old('customer_note') }}</textarea>
                 </div>
 
-                <div class="mb-6 rounded-lg bg-gray-50 p-4">
-                    <h3 class="font-semibold text-gray-900">
-                        Payment Method
+                {{-- Payment Method --}}
+                <div class="mb-6">
+                    <h3 class="mb-4 text-lg font-bold text-gray-900">
+                        Select Payment Method
                     </h3>
-                    <p class="mt-2 text-sm text-gray-600">
-                        Cash on Delivery (COD)
-                    </p>
-                    <p class="mt-1 text-xs text-gray-500">
-                        Pay when your order is delivered.
-                    </p>
+
+                    <div class="space-y-3">
+
+                        {{-- Cash on Delivery --}}
+                        <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 transition hover:border-red-400">
+                            <input type="radio"
+                                name="payment_method"
+                                value="cod"
+                                checked
+                                class="h-4 w-4 accent-red-600">
+
+                            <div class="flex-1">
+                                <p class="font-semibold text-gray-900">
+                                    Cash on Delivery
+                                </p>
+                                <p class="text-sm text-gray-500">
+                                    Pay when your order is delivered.
+                                </p>
+                            </div>
+                        </label>
+
+                        {{-- bKash --}}
+                        <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 transition hover:border-red-400">
+                            <input type="radio"
+                                name="payment_method"
+                                value="bkash"
+                                class="h-4 w-4 accent-red-600">
+
+                            <div class="flex-1">
+                                <p class="font-semibold text-gray-900">
+                                    bKash
+                                </p>
+                                <p class="text-sm text-gray-500">
+                                    Pay securely using bKash.
+                                </p>
+                            </div>
+
+                            <span class="font-bold text-pink-600">bKash</span>
+                        </label>
+
+                        {{-- Nagad --}}
+                        <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 transition hover:border-red-400">
+                            <input type="radio"
+                                name="payment_method"
+                                value="nagad"
+                                class="h-4 w-4 accent-red-600">
+
+                            <div class="flex-1">
+                                <p class="font-semibold text-gray-900">
+                                    Nagad
+                                </p>
+                                <p class="text-sm text-gray-500">
+                                    Pay securely using Nagad.
+                                </p>
+                            </div>
+
+                            <span class="font-bold text-orange-600">Nagad</span>
+                        </label>
+
+                    </div>
                 </div>
 
                 <button type="submit"
@@ -243,119 +298,121 @@
 
 @push('scripts')
 <script>
-window.addEventListener('jquery:ready', function () {
-    const $ = window.jQuery;
+    window.addEventListener('jquery:ready', function() {
+        const $ = window.jQuery;
 
-    $.ajaxSetup({
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        }
-    });
-
-    function formatMoney(amount) {
-        return '৳' + Number(amount).toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
+        $.ajaxSetup({
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'Accept': 'application/json'
+            }
         });
-    }
 
-    function showCouponError(message) {
-        $('#couponError').text(message).removeClass('hidden');
-    }
-
-    function updateCouponSummary(coupon) {
-        $('#appliedCouponCode').text(coupon.code);
-        $('#discountAmount').text('-' + formatMoney(coupon.discount));
-        $('#totalAmount').text(formatMoney(coupon.total));
-
-        $('#discountRow').removeClass('hidden').addClass('flex');
-        $('#couponInputSection').addClass('hidden');
-        $('#appliedCouponSection').removeClass('hidden');
-
-        $('#couponError').addClass('hidden').text('');
-        $('#couponCode').val('');
-    }
-
-    $('#applyCouponBtn').on('click', function () {
-        const code = $('#couponCode').val().trim();
-
-        if (!code) {
-            showCouponError('Please enter a coupon code.');
-            return;
+        function formatMoney(amount) {
+            return '৳' + Number(amount).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
         }
 
-        const button = $(this);
+        function showCouponError(message) {
+            $('#couponError').text(message).removeClass('hidden');
+        }
 
-        button.prop('disabled', true).text('Applying...');
-        $('#couponError').addClass('hidden').text('');
+        function updateCouponSummary(coupon) {
+            $('#appliedCouponCode').text(coupon.code);
+            $('#discountAmount').text('-' + formatMoney(coupon.discount));
+            $('#totalAmount').text(formatMoney(coupon.total));
 
-        $.ajax({
-            url: '{{ route("coupon.apply") }}',
-            method: 'POST',
-            data: { code: code },
+            $('#discountRow').removeClass('hidden').addClass('flex');
+            $('#couponInputSection').addClass('hidden');
+            $('#appliedCouponSection').removeClass('hidden');
 
-            success: function (response) {
-                if (response.success) {
-                    updateCouponSummary(response.coupon);
-                    toastr.success(response.message);
+            $('#couponError').addClass('hidden').text('');
+            $('#couponCode').val('');
+        }
+
+        $('#applyCouponBtn').on('click', function() {
+            const code = $('#couponCode').val().trim();
+
+            if (!code) {
+                showCouponError('Please enter a coupon code.');
+                return;
+            }
+
+            const button = $(this);
+
+            button.prop('disabled', true).text('Applying...');
+            $('#couponError').addClass('hidden').text('');
+
+            $.ajax({
+                url: '{{ route("coupon.apply") }}',
+                method: 'POST',
+                data: {
+                    code: code
+                },
+
+                success: function(response) {
+                    if (response.success) {
+                        updateCouponSummary(response.coupon);
+                        toastr.success(response.message);
+                    }
+                },
+
+                error: function(xhr) {
+                    const message = xhr.responseJSON?.message ||
+                        'Unable to apply coupon.';
+
+                    showCouponError(message);
+                },
+
+                complete: function() {
+                    button.prop('disabled', false).text('Apply');
                 }
-            },
+            });
+        });
 
-            error: function (xhr) {
-                const message = xhr.responseJSON?.message
-                    || 'Unable to apply coupon.';
-
-                showCouponError(message);
-            },
-
-            complete: function () {
-                button.prop('disabled', false).text('Apply');
+        $('#couponCode').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                $('#applyCouponBtn').trigger('click');
             }
         });
-    });
 
-    $('#couponCode').on('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            $('#applyCouponBtn').trigger('click');
-        }
-    });
+        $('#removeCouponBtn').on('click', function() {
+            const button = $(this);
 
-    $('#removeCouponBtn').on('click', function () {
-        const button = $(this);
+            button.prop('disabled', true).text('Removing...');
 
-        button.prop('disabled', true).text('Removing...');
+            $.ajax({
+                url: '{{ route("coupon.remove") }}',
+                method: 'DELETE',
 
-        $.ajax({
-            url: '{{ route("coupon.remove") }}',
-            method: 'DELETE',
+                success: function(response) {
+                    $('#appliedCouponSection').addClass('hidden');
+                    $('#couponInputSection').removeClass('hidden');
 
-            success: function (response) {
-                $('#appliedCouponSection').addClass('hidden');
-                $('#couponInputSection').removeClass('hidden');
+                    $('#discountRow').addClass('hidden').removeClass('flex');
 
-                $('#discountRow').addClass('hidden').removeClass('flex');
+                    $('#totalAmount').text(
+                        $('#subtotalAmount').text()
+                    );
 
-                $('#totalAmount').text(
-                    $('#subtotalAmount').text()
-                );
+                    $('#couponCode').val('');
+                    toastr.success(response.message);
+                },
 
-                $('#couponCode').val('');
-                toastr.success(response.message);
-            },
+                error: function(xhr) {
+                    toastr.error(
+                        xhr.responseJSON?.message || 'Unable to remove coupon.'
+                    );
+                },
 
-            error: function (xhr) {
-                toastr.error(
-                    xhr.responseJSON?.message || 'Unable to remove coupon.'
-                );
-            },
-
-            complete: function () {
-                button.prop('disabled', false).text('Remove');
-            }
+                complete: function() {
+                    button.prop('disabled', false).text('Remove');
+                }
+            });
         });
     });
-});
 </script>
 @endpush

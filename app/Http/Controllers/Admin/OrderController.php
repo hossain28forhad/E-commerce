@@ -88,11 +88,37 @@ class OrderController extends Controller
                     'refunded',
                 ]),
             ],
+            'payment_verification_note' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+            'transaction_id' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'payment_reference' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
+
+        // Online payment requires a transaction ID before marking as paid.
+        if (
+            $validated['payment_status'] === 'paid' &&
+            in_array($order->payment_method, ['bkash', 'nagad'], true) &&
+            blank($validated['transaction_id'] ?? $order->transaction_id)
+        ) {
+            throw ValidationException::withMessages([
+                'transaction_id' => 'Transaction ID is required to verify online payment.',
+            ]);
+        }
 
         DB::transaction(function () use ($order, $validated) {
 
-            // Lock order to prevent duplicate cancellation.
             $lockedOrder = Order::whereKey($order->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -129,7 +155,6 @@ class OrderController extends Controller
 
                 foreach ($lockedOrder->items as $item) {
 
-                    // Variation product: restore variation stock.
                     if ($item->variation_id) {
                         if ($item->variation) {
                             $item->variation->increment(
@@ -141,8 +166,6 @@ class OrderController extends Controller
                         continue;
                     }
 
-                    // A deleted variation may have a null foreign key.
-                    // Do not mistakenly add its stock to the main product.
                     $isVariationItem = filled($item->variation) ||
                         (
                             $item->sku &&
@@ -154,7 +177,6 @@ class OrderController extends Controller
                         continue;
                     }
 
-                    // Regular product: restore product stock.
                     if ($item->product) {
                         $item->product->increment(
                             'stock_quantity',
@@ -164,7 +186,21 @@ class OrderController extends Controller
                 }
             }
 
-            $lockedOrder->update($validated);
+            // Handle payment timestamp.
+            $updateData = $validated;
+
+            if ($validated['payment_status'] === 'paid') {
+
+                // Set paid_at only when payment becomes paid.
+                if ($lockedOrder->payment_status !== 'paid') {
+                    $updateData['paid_at'] = now();
+                }
+            } else {
+                // Clear paid_at when payment is no longer paid.
+                $updateData['paid_at'] = null;
+            }
+
+            $lockedOrder->update($updateData);
         });
 
         return response()->json([
@@ -173,4 +209,3 @@ class OrderController extends Controller
         ]);
     }
 }
-
