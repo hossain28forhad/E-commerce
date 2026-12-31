@@ -27,6 +27,8 @@ use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewCont
 
 use App\Http\Controllers\Customer\WishlistController;
 use App\Http\Controllers\CompareController;
+use App\Http\Controllers\Customer\ProductQuestionController;
+use App\Http\Controllers\Admin\ProductQuestionController as AdminProductQuestionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -204,6 +206,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/{review}/reject', 'reject')->name('reject');
             Route::delete('/{review}', 'destroy')->name('destroy');
         });
+
+        // Admin Product Questions & Answers.
+        Route::prefix('questions')->name('questions.')->group(function () {
+            Route::get('/', [AdminProductQuestionController::class, 'index'])
+                ->name('index');
+
+            Route::put('/{question}/answer', [AdminProductQuestionController::class, 'answer'])
+                ->name('answer');
+
+            Route::patch('/{question}/approve', [AdminProductQuestionController::class, 'approve'])
+                ->name('approve');
+
+            Route::patch('/{question}/reject', [AdminProductQuestionController::class, 'reject'])
+                ->name('reject');
+
+            Route::delete('/{question}', [AdminProductQuestionController::class, 'destroy'])
+                ->name('destroy');
+        });
     });
 });
 
@@ -281,6 +301,15 @@ Route::middleware(['auth', 'customer'])->group(function () {
             Route::post('/{wishlist}/add-to-cart', 'addToCart')->name('add-to-cart');
         });
 
+    // Customer Product Questions.
+    Route::get('/my-account/questions', [ProductQuestionController::class, 'index'])
+        ->name('customer.questions.index');
+
+    Route::post('/products/{product}/questions', [ProductQuestionController::class, 'store'])
+        ->name('customer.questions.store');
+
+    Route::delete('/my-account/questions/{question}', [ProductQuestionController::class, 'destroy'])
+        ->name('customer.questions.destroy');
     // Customer Logout
     Route::post('/logout', [CustomerAuthController::class, 'logout'])
         ->name('logout');

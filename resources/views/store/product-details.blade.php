@@ -537,6 +537,130 @@
 
     </div>
 
+    {{-- Product Questions & Answers Section --}}
+    <section class="mt-12 border-t border-gray-200 pt-10">
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-gray-900">
+                Questions & Answers
+            </h2>
+            <p class="mt-1 text-sm text-gray-600">
+                Have a question about this product? Ask us below.
+            </p>
+        </div>
+
+        {{-- Success Message --}}
+        @if (session('success'))
+        <div class="mb-4 rounded-lg bg-green-50 p-4 text-sm text-green-700">
+            {{ session('success') }}
+        </div>
+        @endif
+
+        {{-- Error Message --}}
+        @if (session('error'))
+        <div class="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+            {{ session('error') }}
+        </div>
+        @endif
+
+        {{-- Ask Question Form --}}
+        @auth
+        @if (auth()->user()->isCustomer())
+        <form action="{{ route('customer.questions.store', $product) }}"
+            method="POST"
+            class="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-5">
+            @csrf
+
+            <label for="question" class="mb-2 block text-sm font-semibold text-gray-800">
+                Ask a Question
+            </label>
+
+            <textarea
+                name="question"
+                id="question"
+                rows="3"
+                required
+                minlength="5"
+                maxlength="2000"
+                placeholder="Write your question about this product..."
+                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100">{{ old('question') }}</textarea>
+
+            @error('question')
+            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+
+            <button type="submit"
+                class="mt-3 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">
+                Submit Question
+            </button>
+        </form>
+        @endif
+        @else
+        <div class="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-5">
+            <p class="text-sm text-gray-700">
+                Please
+                <a href="{{ route('login') }}" class="font-semibold text-red-600 hover:underline">
+                    login
+                </a>
+                to ask a question.
+            </p>
+        </div>
+        @endauth
+
+        {{-- Approved Questions --}}
+        <div class="space-y-5">
+            @forelse ($productQuestions as $item)
+            <div class="rounded-xl border border-gray-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-semibold text-gray-900">
+                        Q: {{ $item->question }}
+                    </p>
+
+                    <span class="text-xs text-gray-500">
+                        {{ $item->created_at->format('d M Y') }}
+                    </span>
+                </div>
+
+                <p class="mt-2 text-sm text-gray-500">
+                    Asked by {{ $item->user->name }}
+                </p>
+
+                @if ($item->answer)
+                <div class="mt-4 rounded-lg bg-gray-50 p-4">
+                    <p class="text-sm font-semibold text-gray-800">
+                        Answer
+                    </p>
+                    <p class="mt-1 whitespace-pre-line text-sm text-gray-700">
+                        {{ $item->answer }}
+                    </p>
+                    @if ($item->answeredBy)
+                    <p class="mt-2 text-xs text-gray-500">
+                        Answered by {{ $item->answeredBy->name }}
+                    </p>
+                    @endif
+                </div>
+                @else
+                <p class="mt-3 text-sm text-gray-500">
+                    This question has been approved. Answer is pending.
+                </p>
+                @endif
+            </div>
+            @empty
+            <div class="rounded-xl border border-dashed border-gray-300 p-8 text-center">
+                <p class="text-sm text-gray-500">
+                    No questions have been answered or approved yet.
+                </p>
+            </div>
+            @endforelse
+        </div>
+
+        {{-- Questions Pagination --}}
+        @if ($productQuestions->hasPages())
+        <div class="mt-6">
+            {{ $productQuestions->links() }}
+        </div>
+        @endif
+    </section>
+
     {{-- Related Products --}}
     @if($relatedProducts->count())
     <div class="mt-12">

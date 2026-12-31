@@ -17,7 +17,7 @@ class StorefrontController extends Controller
     {
         $categories = Category::where('is_active', true)
             ->withCount([
-                'products' => fn ($query) => $query->where('is_active', true),
+                'products' => fn($query) => $query->where('is_active', true),
             ])
             ->orderBy('name')
             ->take(8)
@@ -26,14 +26,14 @@ class StorefrontController extends Controller
         $featuredProducts = Product::with(['category', 'brand'])
             ->where('is_active', true)
             ->where('is_featured', true)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->whereHas('category', fn($query) => $query->where('is_active', true))
             ->latest()
             ->take(8)
             ->get();
 
         $latestProducts = Product::with(['category', 'brand'])
             ->where('is_active', true)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->whereHas('category', fn($query) => $query->where('is_active', true))
             ->latest()
             ->take(8)
             ->get();
@@ -52,7 +52,7 @@ class StorefrontController extends Controller
     {
         $query = Product::with(['category', 'brand'])
             ->where('is_active', true)
-            ->whereHas('category', fn ($q) => $q->where('is_active', true));
+            ->whereHas('category', fn($q) => $q->where('is_active', true));
 
         // Search products.
         if ($request->filled('search')) {
@@ -142,11 +142,11 @@ class StorefrontController extends Controller
         $product = Product::with([
             'category',
             'brand',
-            'variations' => fn ($query) => $query->where('is_active', true),
+            'variations' => fn($query) => $query->where('is_active', true),
         ])
             ->where('slug', $slug)
             ->where('is_active', true)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->whereHas('category', fn($query) => $query->where('is_active', true))
             ->firstOrFail();
 
         // Approved product reviews.
@@ -168,6 +168,13 @@ class StorefrontController extends Controller
         $reviewCount = $product->reviews()
             ->where('status', 'approved')
             ->count();
+
+        // Approved product questions and answers.
+        $productQuestions = $product->questions()
+            ->with(['user', 'answeredBy'])
+            ->where('status', 'approved')
+            ->latest()
+            ->paginate(10, ['*'], 'questions_page');
 
         // Customer review eligibility.
         $canReview = false;
@@ -196,7 +203,7 @@ class StorefrontController extends Controller
         $recentlyViewed = array_values(
             array_filter(
                 $recentlyViewed,
-                fn ($id) => (int) $id !== $product->id
+                fn($id) => (int) $id !== $product->id
             )
         );
 
@@ -222,9 +229,9 @@ class StorefrontController extends Controller
         $recentlyViewedProducts = Product::with(['category', 'brand'])
             ->whereIn('id', $recentlyViewed)
             ->where('is_active', true)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->whereHas('category', fn($query) => $query->where('is_active', true))
             ->get()
-            ->sortBy(fn ($item) => array_search($item->id, $recentlyViewed))
+            ->sortBy(fn($item) => array_search($item->id, $recentlyViewed))
             ->values();
 
         return view('store.product-details', compact(
@@ -235,6 +242,7 @@ class StorefrontController extends Controller
             'reviewCount',
             'canReview',
             'userReview',
+            'productQuestions',
             'recentlyViewedProducts'
         ));
     }

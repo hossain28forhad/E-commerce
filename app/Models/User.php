@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\ProductQuestion;
+
 
 #[Fillable([
     'name',
@@ -58,5 +60,20 @@ class User extends Authenticatable
     public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class);
+    }
+    /**
+     * Questions asked by customer.
+     */
+    public function productQuestions(): HasMany
+    {
+        return $this->hasMany(ProductQuestion::class);
+    }
+
+    /**
+     * Questions answered by admin.
+     */
+    public function answeredProductQuestions(): HasMany
+    {
+        return $this->hasMany(ProductQuestion::class, 'answered_by');
     }
 }
