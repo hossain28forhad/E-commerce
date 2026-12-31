@@ -6,6 +6,7 @@
 
 <div class="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
 
+    {{-- Profile Header --}}
     <div class="text-center">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-2xl font-bold text-red-600">
             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -20,6 +21,7 @@
         </p>
     </div>
 
+    {{-- Account Information --}}
     <div class="mt-8 space-y-4 rounded-xl bg-gray-50 p-5">
 
         <div>
@@ -39,11 +41,18 @@
 
     </div>
 
+    {{-- Account Actions --}}
     <div class="mt-6 flex flex-wrap gap-3">
 
         <a href="{{ route('customer.orders.index') }}"
             class="inline-flex rounded-lg bg-red-600 px-5 py-3 font-semibold text-white hover:bg-red-700">
             My Orders
+        </a>
+
+        <a href="{{ route('customer.wishlist.index') }}"
+            class="inline-flex items-center gap-2 rounded-lg bg-pink-50 px-5 py-3 font-semibold text-pink-600 hover:bg-pink-100">
+            <span class="text-lg">♡</span>
+            My Wishlist
         </a>
 
         <a href="{{ route('home') }}"

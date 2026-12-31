@@ -25,6 +25,8 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Customer\ProductReviewController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
 
+use App\Http\Controllers\Customer\WishlistController;
+
 /*
 |--------------------------------------------------------------------------
 | Customer Storefront
@@ -253,6 +255,17 @@ Route::middleware(['auth', 'customer'])->group(function () {
 
     Route::delete('/my-account/reviews/{review}', [ProductReviewController::class, 'destroy'])
         ->name('customer.reviews.destroy');
+
+    // Customer Wishlist Routes
+    Route::prefix('my-account/wishlist')
+        ->name('customer.wishlist.')
+        ->controller(WishlistController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/{product}', 'store')->name('store');
+            Route::delete('/{wishlist}', 'destroy')->name('destroy');
+            Route::post('/{wishlist}/add-to-cart', 'addToCart')->name('add-to-cart');
+        });
 
     // Customer Logout
     Route::post('/logout', [CustomerAuthController::class, 'logout'])

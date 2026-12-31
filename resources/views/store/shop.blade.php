@@ -15,13 +15,9 @@
 
         <div class="lg:col-span-2">
             <label class="mb-1 block text-sm font-semibold">Search</label>
-            <input
-                type="text"
-                name="search"
-                value="{{ request('search') }}"
-                placeholder="Search products..."
-                class="w-full rounded-lg border px-3 py-2"
-            >
+            <input type="text" name="search" value="{{ request('search') }}"
+                   placeholder="Search products..."
+                   class="w-full rounded-lg border px-3 py-2">
         </div>
 
         <div>
@@ -37,7 +33,6 @@
             </select>
         </div>
 
-        {{-- Brand Filter --}}
         <div>
             <label class="mb-1 block text-sm font-semibold">Brand</label>
             <select name="brand" class="w-full rounded-lg border px-3 py-2">
@@ -53,45 +48,27 @@
 
         <div>
             <label class="mb-1 block text-sm font-semibold">Min Price</label>
-            <input
-                type="number"
-                name="min_price"
-                min="0"
-                step="0.01"
-                value="{{ request('min_price') }}"
-                placeholder="Minimum"
-                class="w-full rounded-lg border px-3 py-2"
-            >
+            <input type="number" name="min_price" min="0" step="0.01"
+                   value="{{ request('min_price') }}"
+                   placeholder="Minimum"
+                   class="w-full rounded-lg border px-3 py-2">
         </div>
 
         <div>
             <label class="mb-1 block text-sm font-semibold">Max Price</label>
-            <input
-                type="number"
-                name="max_price"
-                min="0"
-                step="0.01"
-                value="{{ request('max_price') }}"
-                placeholder="Maximum"
-                class="w-full rounded-lg border px-3 py-2"
-            >
+            <input type="number" name="max_price" min="0" step="0.01"
+                   value="{{ request('max_price') }}"
+                   placeholder="Maximum"
+                   class="w-full rounded-lg border px-3 py-2">
         </div>
 
         <div>
             <label class="mb-1 block text-sm font-semibold">Sort By</label>
             <select name="sort" class="w-full rounded-lg border px-3 py-2">
-                <option value="latest" @selected(request('sort', 'latest') == 'latest')>
-                    Latest
-                </option>
-                <option value="price_low" @selected(request('sort') == 'price_low')>
-                    Price: Low to High
-                </option>
-                <option value="price_high" @selected(request('sort') == 'price_high')>
-                    Price: High to Low
-                </option>
-                <option value="name" @selected(request('sort') == 'name')>
-                    Name
-                </option>
+                <option value="latest" @selected(request('sort', 'latest') == 'latest')>Latest</option>
+                <option value="price_low" @selected(request('sort') == 'price_low')>Price: Low to High</option>
+                <option value="price_high" @selected(request('sort') == 'price_high')>Price: High to Low</option>
+                <option value="name" @selected(request('sort') == 'name')>Name</option>
             </select>
         </div>
 
@@ -106,11 +83,10 @@
                 Reset
             </a>
         </div>
-
     </form>
 
     {{-- Product Count --}}
-    <div class="mb-5 flex items-center justify-between">
+    <div class="mb-5">
         <p class="text-sm text-gray-600">
             Showing {{ $products->firstItem() ?? 0 }}–{{ $products->lastItem() ?? 0 }}
             of {{ $products->total() }} products
@@ -128,11 +104,9 @@
 
                     <a href="{{ route('products.show', $product->slug) }}">
                         @if($product->image)
-                            <img
-                                src="{{ Storage::url($product->image) }}"
-                                alt="{{ $product->name }}"
-                                class="h-52 w-full object-contain p-3"
-                            >
+                            <img src="{{ Storage::url($product->image) }}"
+                                 alt="{{ $product->name }}"
+                                 class="h-52 w-full object-contain p-3">
                         @else
                             <div class="flex h-52 items-center justify-center bg-gray-100 text-gray-400">
                                 No Image
@@ -162,7 +136,6 @@
                                 <span class="font-bold text-red-600">
                                     ৳{{ number_format((float) $product->discount_price, 2) }}
                                 </span>
-
                                 <span class="ml-1 text-sm text-gray-400 line-through">
                                     ৳{{ number_format((float) $product->price, 2) }}
                                 </span>
@@ -177,6 +150,26 @@
                            class="mt-4 block rounded-lg bg-black px-4 py-2 text-center text-sm font-semibold text-white hover:bg-gray-800">
                             View Details
                         </a>
+
+                        {{-- Add to Wishlist --}}
+                        @auth
+                            @if(auth()->user()->role === 'customer')
+                                <form action="{{ route('customer.wishlist.store', $product->id) }}"
+                                      method="POST" class="mt-2">
+                                    @csrf
+
+                                    <button type="submit"
+                                            class="w-full rounded-lg border border-pink-500 px-4 py-2 text-sm font-semibold text-pink-600 transition hover:bg-pink-50">
+                                        ♡ Add to Wishlist
+                                    </button>
+                                </form>
+                            @endif
+                        @else
+                            <a href="{{ route('login') }}"
+                               class="mt-2 block rounded-lg border border-pink-500 px-4 py-2 text-center text-sm font-semibold text-pink-600 hover:bg-pink-50">
+                                ♡ Login to Wishlist
+                            </a>
+                        @endauth
 
                     </div>
                 </div>
