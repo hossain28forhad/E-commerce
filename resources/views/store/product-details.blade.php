@@ -569,6 +569,51 @@
             @endforeach
         </div>
     </div>
+
+    {{-- Recently Viewed Products --}}
+    @if($recentlyViewedProducts->isNotEmpty())
+    <div class="mt-12">
+        <h2 class="mb-6 text-2xl font-bold">
+            Recently Viewed Products
+        </h2>
+
+        <div class="grid grid-cols-2 gap-5 md:grid-cols-4">
+            @foreach($recentlyViewedProducts as $recent)
+            <a
+                href="{{ route('products.show', $recent->slug) }}"
+                class="rounded-xl border border-gray-200 bg-white p-3 transition hover:shadow-md">
+
+                @if($recent->image)
+                <img
+                    src="{{ Storage::url($recent->image) }}"
+                    alt="{{ $recent->name }}"
+                    class="mb-3 h-40 w-full rounded-lg object-contain">
+                @else
+                <div class="mb-3 flex h-40 items-center justify-center rounded-lg bg-gray-100 text-gray-400">
+                    No Image
+                </div>
+                @endif
+
+                <h3 class="font-semibold text-gray-800">
+                    {{ $recent->name }}
+                </h3>
+
+                @if($recent->brand)
+                <p class="mt-1 text-sm text-gray-500">
+                    {{ $recent->brand->name }}
+                </p>
+                @endif
+
+                <p class="mt-2 font-bold text-red-600">
+                    ৳{{ number_format((float) $recent->effective_price, 2) }}
+                </p>
+
+            </a>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     @endif
 
 </div>

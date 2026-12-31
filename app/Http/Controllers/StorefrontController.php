@@ -189,6 +189,26 @@ class StorefrontController extends Controller
                 ->first();
         }
 
+        // Recently viewed products (maximum 8).
+        $recentlyViewed = session()->get('recently_viewed', []);
+
+        // Remove current product if already exists.
+        $recentlyViewed = array_values(
+            array_filter(
+                $recentlyViewed,
+                fn ($id) => (int) $id !== $product->id
+            )
+        );
+
+        // Add current product at the beginning.
+        array_unshift($recentlyViewed, $product->id);
+
+        // Keep only latest 8 products.
+        $recentlyViewed = array_slice($recentlyViewed, 0, 8);
+
+        // Save to session.
+        session()->put('recently_viewed', $recentlyViewed);
+
         // Related products.
         $relatedProducts = Product::with(['category', 'brand'])
             ->where('is_active', true)
@@ -198,6 +218,15 @@ class StorefrontController extends Controller
             ->take(4)
             ->get();
 
+        // Recently viewed products.
+        $recentlyViewedProducts = Product::with(['category', 'brand'])
+            ->whereIn('id', $recentlyViewed)
+            ->where('is_active', true)
+            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->get()
+            ->sortBy(fn ($item) => array_search($item->id, $recentlyViewed))
+            ->values();
+
         return view('store.product-details', compact(
             'product',
             'relatedProducts',
@@ -205,7 +234,8 @@ class StorefrontController extends Controller
             'averageRating',
             'reviewCount',
             'canReview',
-            'userReview'
+            'userReview',
+            'recentlyViewedProducts'
         ));
     }
 }
