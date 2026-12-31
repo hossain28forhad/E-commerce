@@ -187,6 +187,18 @@
             </a>
             @endauth
 
+            {{-- Add to Compare --}}
+            <form action="{{ route('compare.store', $product->id) }}"
+                method="POST"
+                class="mb-4">
+                @csrf
+
+                <button type="submit"
+                    class="w-full rounded-lg border border-blue-500 px-6 py-3 font-semibold text-blue-600 transition hover:bg-blue-50">
+                    ⇄ Add to Compare
+                </button>
+            </form>
+
             {{-- Add to Cart --}}
             <form action="{{ route('cart.add') }}" method="POST" id="addToCartForm">
                 @csrf

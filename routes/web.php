@@ -26,6 +26,7 @@ use App\Http\Controllers\Customer\ProductReviewController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
 
 use App\Http\Controllers\Customer\WishlistController;
+use App\Http\Controllers\CompareController;
 
 /*
 |--------------------------------------------------------------------------
@@ -48,6 +49,19 @@ Route::post('/coupon/apply', [CouponApplyController::class, 'apply'])
 
 Route::delete('/coupon/remove', [CouponApplyController::class, 'remove'])
     ->name('coupon.remove');
+
+// Product Comparison
+Route::get('/compare', [CompareController::class, 'index'])
+    ->name('compare.index');
+
+Route::post('/compare/{product}', [CompareController::class, 'store'])
+    ->name('compare.store');
+
+Route::delete('/compare/{product}', [CompareController::class, 'destroy'])
+    ->name('compare.destroy');
+
+Route::delete('/compare', [CompareController::class, 'clear'])
+    ->name('compare.clear');
 
 /*
 |--------------------------------------------------------------------------
