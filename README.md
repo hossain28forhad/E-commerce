@@ -68,12 +68,22 @@ The following features have already been developed.
 ### 3. Category Management
 - Create Category
 - View Categories
-- Edit Category
-- Delete Category
+- Edit Categories
+- Delete Categories
 - Category Status Management
 - AJAX-based operations
 
-### 4. Product Management
+### 4. Brand Management
+- Create Brands
+- View Brands
+- Edit Brands
+- Delete Brands
+- Brand Status Management
+- Product-Brand Relationship
+- Brand Assignment to Products
+- Storefront Brand Filtering
+
+### 5. Product Management
 - Add Products
 - View Products
 - Edit Products
@@ -84,9 +94,11 @@ The following features have already been developed.
 - Discount Price
 - Stock Quantity
 - Product Status
+- Featured Products
 - Category Relationship
+- Brand Relationship
 
-### 5. Product Variation Management
+### 6. Product Variation Management
 - Create Product Variations
 - Manage Product Sizes
 - Manage Product Colors
@@ -96,8 +108,9 @@ The following features have already been developed.
 - Variation Stock Management
 - Variation Image
 - Active/Inactive Status
+- Variation Validation
 
-### 6. Storefront
+### 7. Storefront
 - Homepage
 - Shop Page
 - Product Listing
@@ -107,8 +120,9 @@ The following features have already been developed.
 - Product Sorting
 - Product Pagination
 - Related Products
+- Brand Filtering
 
-### 7. Shopping Cart
+### 8. Shopping Cart
 - Add to Cart
 - Guest Shopping Cart
 - Customer Shopping Cart
@@ -121,13 +135,13 @@ The following features have already been developed.
 - Dynamic Cart Item Count
 - Product and Variation Stock Validation
 
-### 8. Checkout System
+### 9. Checkout System
 - Guest Checkout
 - Customer Checkout
 - Customer Information
 - Shipping Address
 - Customer Notes
-- Cash on Delivery
+- Cash on Delivery (COD)
 - Order Placement
 - Order Confirmation Page
 - Database Transaction
@@ -135,14 +149,15 @@ The following features have already been developed.
 - Automatic Stock Reduction
 - Cart Clearing After Successful Order
 
-### 9. Customer Account & Order History
+### 10. Customer Account & Order History
 - Customer Account Dashboard
 - My Orders
 - Order History
 - Order Details
 - Customer Order Access Protection
+- Customer Order Tracking
 
-### 10. Admin Order Management
+### 11. Admin Order Management
 - View All Orders
 - Search Orders
 - Filter by Order Status
@@ -154,7 +169,7 @@ The following features have already been developed.
 - Cancel Orders
 - Restore Product Stock on Order Cancellation
 
-### 11. Customer Management
+### 12. Customer Management
 - View Customers
 - Customer Details
 - Customer Order History
@@ -162,7 +177,7 @@ The following features have already been developed.
 - Filter Customers
 - Activate/Deactivate Customers
 
-### 12. Coupon Management
+### 13. Coupon Management
 - Create Coupons
 - Edit Coupons
 - Delete Coupons
@@ -180,6 +195,56 @@ The following features have already been developed.
 - Coupon Discount Calculation
 - Coupon Usage Tracking
 - Coupon Validation During Order Placement
+
+### 14. Product Reviews & Ratings
+- Customer Product Reviews
+- Product Ratings
+- Review Management
+- Admin Review Management
+- Review Status Management
+- Product Rating Display
+
+### 15. Wishlist Management
+- Add Products to Wishlist
+- Remove Products from Wishlist
+- Customer Wishlist Page
+- Customer-specific Wishlist
+- Wishlist Access Protection
+
+### 16. Product Comparison
+- Add Products to Compare
+- Remove Products from Compare
+- Product Comparison Page
+- Compare Product Information
+- Compare Product Prices
+- Compare Product Availability
+
+### 17. Recently Viewed Products
+- Track Recently Viewed Products
+- Recently Viewed Products Section
+- Display Recently Viewed Products
+- Avoid Duplicate Product Entries
+
+### 18. Product Questions & Answers
+- Customer Product Questions
+- Submit Product Questions
+- Admin Question Management
+- View Product Questions
+- Answer Customer Questions
+- Question and Answer Display on Product Details Page
+
+### 19. FAQ Management
+- Create FAQs
+- View FAQs
+- Edit FAQs
+- Delete FAQs
+- FAQ Category Management
+- FAQ Sorting
+- Active/Inactive FAQ Status
+- Public FAQ Page
+- FAQ Search
+- FAQ Category Filtering
+- Expandable FAQ Accordion
 
 ---
 
@@ -200,10 +265,8 @@ The following features are planned for future development.
 ### 2. Advanced Product Management
 - Multiple Product Images
 - Product Image Gallery
-- Product Reviews and Ratings
 - Product Specifications
 - Product Tags
-- Featured Products
 - Best Selling Products
 - New Arrival Products
 - Related Product Management
@@ -222,7 +285,6 @@ The following features are planned for future development.
 ### 4. Advanced Order Management
 - Order Invoice PDF
 - Print Invoice
-- Order Tracking
 - Order Status History
 - Shipping Management
 - Delivery Charge Management
@@ -244,11 +306,7 @@ The following features are planned for future development.
 - Change Password
 - Forgot Password
 - Email Verification
-- Wishlist
-- Product Reviews
-- Product Ratings
 - Saved Shipping Addresses
-- Order Tracking
 - Return and Refund Requests
 
 ### 7. Marketing & Promotions
@@ -298,7 +356,7 @@ The following features are planned for future development.
 - Security Improvements
 
 ### 11. Testing & Deployment
-- Feature Testing
+- Additional Feature Testing
 - Unit Testing
 - Checkout Testing
 - Payment Testing
@@ -331,10 +389,13 @@ resources/
 ├── js/
 └── views/
     ├── admin/
+    │   ├── faqs/
+    │   └── questions/
     ├── auth/
     ├── customer/
     ├── layouts/
     └── store/
+        └── faqs/
 
 routes/
 ├── web.php
@@ -409,10 +470,14 @@ Run the automated test suite:
 php artisan test
 ```
 
+---
+
 ## Development Roadmap
 
 - [x] Authentication & Authorization
+- [x] Admin Dashboard Layout
 - [x] Category Management
+- [x] Brand Management
 - [x] Product Management
 - [x] Product Variation Management
 - [x] Storefront
@@ -422,11 +487,16 @@ php artisan test
 - [x] Admin Order Management
 - [x] Customer Management
 - [x] Coupon Management
+- [x] Product Reviews & Ratings
+- [x] Wishlist Management
+- [x] Customer Order Tracking
+- [x] Product Comparison
+- [x] Recently Viewed Products
+- [x] Product Questions & Answers
+- [x] FAQ Management
 - [ ] Payment Gateway Integration
 - [ ] Advanced Inventory Management
 - [ ] Shipping Management
-- [ ] Wishlist
-- [ ] Product Reviews & Ratings
 - [ ] Advanced Reports & Analytics
 - [ ] Email Notifications
 - [ ] SEO Optimization

@@ -29,6 +29,8 @@ use App\Http\Controllers\Customer\WishlistController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\Customer\ProductQuestionController;
 use App\Http\Controllers\Admin\ProductQuestionController as AdminProductQuestionController;
+use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\FaqController as PublicFaqController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,6 +43,9 @@ Route::get('/', [StorefrontController::class, 'home'])
 
 Route::get('/shop', [StorefrontController::class, 'shop'])
     ->name('shop');
+
+Route::get('/faqs', [PublicFaqController::class, 'index'])
+    ->name('faqs.index');
 
 Route::get('/products/{slug}', [StorefrontController::class, 'show'])
     ->name('products.show');
@@ -223,6 +228,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             Route::delete('/{question}', [AdminProductQuestionController::class, 'destroy'])
                 ->name('destroy');
+        });
+
+        // FAQ Management
+        Route::prefix('faqs')->name('faqs.')->group(function () {
+            Route::get('/', [FaqController::class, 'index'])->name('index');
+            Route::post('/', [FaqController::class, 'store'])->name('store');
+            Route::put('/{faq}', [FaqController::class, 'update'])->name('update');
+            Route::patch('/{faq}/toggle-status', [FaqController::class, 'toggleStatus'])
+                ->name('toggle-status');
+            Route::delete('/{faq}', [FaqController::class, 'destroy'])->name('destroy');
         });
     });
 });
