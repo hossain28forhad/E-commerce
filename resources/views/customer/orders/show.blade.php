@@ -14,7 +14,7 @@
         </div>
 
         <a href="{{ route('customer.orders.index') }}"
-           class="rounded-lg border border-gray-300 px-5 py-2 font-medium hover:bg-gray-50">
+            class="rounded-lg border border-gray-300 px-5 py-2 font-medium hover:bg-gray-50">
             ← Back to Orders
         </a>
     </div>
@@ -45,6 +45,148 @@
 
     </div>
 
+
+    {{-- Order Tracking Timeline --}}
+    <div class="mb-6 rounded-xl border bg-white p-6">
+
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-gray-900">
+                Order Tracking
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Track the progress of your order.
+            </p>
+        </div>
+
+        @php
+        $statusSteps = [
+        'pending' => 'Order Placed',
+        'processing' => 'Processing',
+        'shipped' => 'Shipped',
+        'delivered' => 'Delivered',
+        ];
+
+        $currentStatus = $order->order_status;
+
+        $statusKeys = array_keys($statusSteps);
+
+        $currentIndex = array_search($currentStatus, $statusKeys, true);
+        @endphp
+
+        @if ($currentStatus === 'cancelled')
+
+        <div class="rounded-lg border border-red-200 bg-red-50 p-4">
+            <p class="font-bold text-red-700">
+                Order Cancelled
+            </p>
+            <p class="mt-1 text-sm text-red-600">
+                This order has been cancelled.
+            </p>
+        </div>
+
+        @else
+
+        <div class="space-y-5">
+            @foreach ($statusSteps as $status => $label)
+            @php
+            $stepIndex = array_search($status, $statusKeys, true);
+            $isCompleted = $currentIndex !== false && $stepIndex <= $currentIndex;
+                $history=$order->statusHistories
+                ->where('new_status', $status)
+                ->last();
+                @endphp
+
+                <div class="flex gap-4">
+
+                    <div class="flex flex-col items-center">
+                        <div class="flex h-9 w-9 items-center justify-center rounded-full
+                            {{ $isCompleted
+                                ? 'bg-green-600 text-white'
+                                : 'bg-gray-200 text-gray-500' }}">
+                            @if ($isCompleted)
+                            ✓
+                            @else
+                            {{ $stepIndex + 1 }}
+                            @endif
+                        </div>
+
+                        @if (!$loop->last)
+                        <div class="mt-2 min-h-8 w-0.5
+                                {{ $isCompleted && $stepIndex < $currentIndex
+                                    ? 'bg-green-500'
+                                    : 'bg-gray-200' }}">
+                        </div>
+                        @endif
+                    </div>
+
+                    <div class="pb-4">
+                        <p class="font-semibold
+                            {{ $isCompleted ? 'text-gray-900' : 'text-gray-400' }}">
+                            {{ $label }}
+                        </p>
+
+                        @if ($history)
+                        <p class="mt-1 text-xs text-gray-500">
+                            {{ $history->created_at->format('d M Y, h:i A') }}
+                        </p>
+
+                        @if ($history->changedBy)
+                        <p class="mt-1 text-xs text-gray-500">
+                            Updated by {{ $history->changedBy->name }}
+                        </p>
+                        @endif
+
+                        @if ($history->note)
+                        <p class="mt-1 text-sm text-gray-600">
+                            {{ $history->note }}
+                        </p>
+                        @endif
+                        @endif
+                    </div>
+
+                </div>
+                @endforeach
+        </div>
+
+        @endif
+
+        {{-- Complete Status History --}}
+        @if ($order->statusHistories->isNotEmpty())
+        <div class="mt-5 border-t pt-5">
+            <h3 class="mb-4 font-bold text-gray-900">
+                Status History
+            </h3>
+
+            <div class="space-y-3">
+                @foreach ($order->statusHistories as $history)
+                <div class="rounded-lg bg-gray-50 p-3">
+                    <p class="font-semibold text-gray-800">
+                        {{ ucfirst(str_replace('_', ' ', $history->old_status ?? 'New')) }}
+                        →
+                        {{ ucfirst(str_replace('_', ' ', $history->new_status)) }}
+                    </p>
+
+                    <p class="mt-1 text-xs text-gray-500">
+                        {{ $history->created_at->format('d M Y, h:i A') }}
+                        @if ($history->changedBy)
+                        · {{ $history->changedBy->name }}
+                        @endif
+                    </p>
+
+                    @if ($history->note)
+                    <p class="mt-2 text-sm text-gray-600">
+                        {{ $history->note }}
+                    </p>
+                    @endif
+                </div>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+    </div>
+
+
     {{-- Ordered Products --}}
     <div class="mb-6 overflow-hidden rounded-xl border bg-white">
 
@@ -66,35 +208,35 @@
 
                 <tbody class="divide-y">
                     @foreach ($order->items as $item)
-                        <tr>
-                            <td class="px-5 py-4">
-                                <p class="font-semibold text-gray-900">
-                                    {{ $item->product_name }}
-                                </p>
+                    <tr>
+                        <td class="px-5 py-4">
+                            <p class="font-semibold text-gray-900">
+                                {{ $item->product_name }}
+                            </p>
 
-                                @if ($item->variation)
-                                    <p class="mt-1 text-gray-500">
-                                        {{ $item->variation }}
-                                    </p>
-                                @endif
-                            </td>
+                            @if ($item->variation)
+                            <p class="mt-1 text-gray-500">
+                                {{ $item->variation }}
+                            </p>
+                            @endif
+                        </td>
 
-                            <td class="px-5 py-4 text-gray-600">
-                                {{ $item->sku ?? 'N/A' }}
-                            </td>
+                        <td class="px-5 py-4 text-gray-600">
+                            {{ $item->sku ?? 'N/A' }}
+                        </td>
 
-                            <td class="px-5 py-4">
-                                ৳{{ number_format($item->price, 2) }}
-                            </td>
+                        <td class="px-5 py-4">
+                            ৳{{ number_format($item->price, 2) }}
+                        </td>
 
-                            <td class="px-5 py-4">
-                                {{ $item->quantity }}
-                            </td>
+                        <td class="px-5 py-4">
+                            {{ $item->quantity }}
+                        </td>
 
-                            <td class="px-5 py-4 font-semibold">
-                                ৳{{ number_format($item->total, 2) }}
-                            </td>
-                        </tr>
+                        <td class="px-5 py-4 font-semibold">
+                            ৳{{ number_format($item->total, 2) }}
+                        </td>
+                    </tr>
                     @endforeach
                 </tbody>
             </table>
@@ -132,10 +274,10 @@
                 </div>
 
                 @if ($order->customer_note)
-                    <div>
-                        <p class="text-gray-500">Order Note</p>
-                        <p class="font-semibold">{{ $order->customer_note }}</p>
-                    </div>
+                <div>
+                    <p class="text-gray-500">Order Note</p>
+                    <p class="font-semibold">{{ $order->customer_note }}</p>
+                </div>
                 @endif
             </div>
         </div>

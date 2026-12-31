@@ -201,6 +201,16 @@ class OrderController extends Controller
             }
 
             $lockedOrder->update($updateData);
+
+            // Save order status history only when status changes.
+            if ($oldStatus !== $newStatus) {
+                $lockedOrder->statusHistories()->create([
+                    'old_status' => $oldStatus,
+                    'new_status' => $newStatus,
+                    'changed_by' => auth()->id(),
+                    'note' => null,
+                ]);
+            }
         });
 
         return response()->json([

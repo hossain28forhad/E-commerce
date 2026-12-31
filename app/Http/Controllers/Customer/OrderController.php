@@ -19,9 +19,13 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
+        // Customer can only view their own order.
         abort_unless($order->user_id === Auth::id(), 403);
 
-        $order->load('items');
+        $order->load([
+            'items',
+            'statusHistories.changedBy',
+        ]);
 
         return view('customer.orders.show', compact('order'));
     }
