@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\Request;
 
@@ -21,7 +23,7 @@ class StorefrontController extends Controller
             ->take(8)
             ->get();
 
-        $featuredProducts = Product::with('category')
+        $featuredProducts = Product::with(['category', 'brand'])
             ->where('is_active', true)
             ->where('is_featured', true)
             ->whereHas('category', fn ($query) => $query->where('is_active', true))
@@ -29,7 +31,7 @@ class StorefrontController extends Controller
             ->take(8)
             ->get();
 
-        $latestProducts = Product::with('category')
+        $latestProducts = Product::with(['category', 'brand'])
             ->where('is_active', true)
             ->whereHas('category', fn ($query) => $query->where('is_active', true))
             ->latest()
@@ -48,7 +50,7 @@ class StorefrontController extends Controller
      */
     public function shop(Request $request)
     {
-        $query = Product::with('category')
+        $query = Product::with(['category', 'brand'])
             ->where('is_active', true)
             ->whereHas('category', fn ($q) => $q->where('is_active', true));
 
@@ -67,6 +69,14 @@ class StorefrontController extends Controller
         if ($request->filled('category')) {
             $query->whereHas('category', function ($q) use ($request) {
                 $q->where('slug', $request->category)
+                    ->where('is_active', true);
+            });
+        }
+
+        // Brand filter.
+        if ($request->filled('brand')) {
+            $query->whereHas('brand', function ($q) use ($request) {
+                $q->where('slug', $request->brand)
                     ->where('is_active', true);
             });
         }
@@ -113,7 +123,15 @@ class StorefrontController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('store.shop', compact('products', 'categories'));
+        $brands = Brand::where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('store.shop', compact(
+            'products',
+            'categories',
+            'brands'
+        ));
     }
 
     /**
@@ -123,6 +141,7 @@ class StorefrontController extends Controller
     {
         $product = Product::with([
             'category',
+            'brand',
             'variations' => fn ($query) => $query->where('is_active', true),
         ])
             ->where('slug', $slug)
@@ -130,7 +149,48 @@ class StorefrontController extends Controller
             ->whereHas('category', fn ($query) => $query->where('is_active', true))
             ->firstOrFail();
 
-        $relatedProducts = Product::with('category')
+        // Approved product reviews.
+        $reviews = $product->reviews()
+            ->with('user')
+            ->where('status', 'approved')
+            ->latest()
+            ->paginate(10);
+
+        // Average rating of approved reviews.
+        $averageRating = round(
+            (float) $product->reviews()
+                ->where('status', 'approved')
+                ->avg('rating'),
+            1
+        );
+
+        // Total approved reviews.
+        $reviewCount = $product->reviews()
+            ->where('status', 'approved')
+            ->count();
+
+        // Customer review eligibility.
+        $canReview = false;
+        $userReview = null;
+
+        if (auth()->check() && auth()->user()->isCustomer()) {
+            $user = auth()->user();
+
+            $canReview = Order::where('user_id', $user->id)
+                ->where('order_status', 'delivered')
+                ->whereHas('items', function ($query) use ($product) {
+                    $query->where('product_id', $product->id);
+                })
+                ->exists();
+
+            // Find this customer's existing review.
+            $userReview = $product->reviews()
+                ->where('user_id', $user->id)
+                ->first();
+        }
+
+        // Related products.
+        $relatedProducts = Product::with(['category', 'brand'])
             ->where('is_active', true)
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
@@ -140,7 +200,12 @@ class StorefrontController extends Controller
 
         return view('store.product-details', compact(
             'product',
-            'relatedProducts'
+            'relatedProducts',
+            'reviews',
+            'averageRating',
+            'reviewCount',
+            'canReview',
+            'userReview'
         ));
     }
 }

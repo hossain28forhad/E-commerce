@@ -56,6 +56,13 @@
                     Categories
                 </a>
 
+                <a href="{{ route('admin.brands.index') }}"
+                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+    {{ request()->routeIs('admin.brands.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
+                    <span class="text-lg">🏷</span>
+                    Brands
+                </a>
+
                 <a href="{{ route('admin.products.index') }}"
                     class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
                     {{ request()->routeIs('admin.products.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
@@ -87,11 +94,16 @@
                     <span class="text-lg">♙</span>
                     Customers
                 </a>
-
+                <a href="{{ route('admin.reviews.index') }}"
+                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+    {{ request()->routeIs('admin.reviews.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
+                    <span class="text-lg">★</span>
+                    Product Reviews
+                </a>
 
                 <a href="{{ route('admin.coupons.index') }}"
                     class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-red-50 hover:text-red-600">
-                    <i class="fas fa-ticket-alt"></i>
+                    <span class="text-lg">🎟</span>
                     <span>Coupons</span>
                 </a>
 

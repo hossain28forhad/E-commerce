@@ -1,4 +1,3 @@
-
 @extends('layouts.store')
 
 @section('title', 'Shop')
@@ -33,6 +32,20 @@
                     <option value="{{ $category->slug }}"
                         @selected(request('category') == $category->slug)>
                         {{ $category->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        {{-- Brand Filter --}}
+        <div>
+            <label class="mb-1 block text-sm font-semibold">Brand</label>
+            <select name="brand" class="w-full rounded-lg border px-3 py-2">
+                <option value="">All Brands</option>
+                @foreach($brands as $brand)
+                    <option value="{{ $brand->slug }}"
+                        @selected(request('brand') == $brand->slug)>
+                        {{ $brand->name }}
                     </option>
                 @endforeach
             </select>
@@ -132,6 +145,12 @@
                         <p class="mb-1 text-xs text-gray-500">
                             {{ $product->category->name }}
                         </p>
+
+                        @if($product->brand)
+                            <p class="mb-1 text-xs font-medium text-red-600">
+                                {{ $product->brand->name }}
+                            </p>
+                        @endif
 
                         <a href="{{ route('products.show', $product->slug) }}"
                            class="font-semibold hover:text-red-600">

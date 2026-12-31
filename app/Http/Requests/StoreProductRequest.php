@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
 {
@@ -16,6 +15,9 @@ class StoreProductRequest extends FormRequest
     {
         return [
             'category_id' => ['required', 'exists:categories,id'],
+
+            'brand_id' => ['nullable', 'exists:brands,id'],
+
             'name' => ['required', 'string', 'max:200'],
             'slug' => ['nullable', 'string', 'max:220', 'unique:products,slug'],
             'sku' => ['required', 'string', 'max:100', 'unique:products,sku'],

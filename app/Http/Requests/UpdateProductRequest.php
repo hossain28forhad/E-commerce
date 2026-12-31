@@ -18,13 +18,18 @@ class UpdateProductRequest extends FormRequest
 
         return [
             'category_id' => ['required', 'exists:categories,id'],
+
+            'brand_id' => ['nullable', 'exists:brands,id'],
+
             'name' => ['required', 'string', 'max:200'],
+
             'slug' => [
                 'nullable',
                 'string',
                 'max:220',
                 Rule::unique('products', 'slug')->ignore($product),
             ],
+
             'sku' => [
                 'required',
                 'string',

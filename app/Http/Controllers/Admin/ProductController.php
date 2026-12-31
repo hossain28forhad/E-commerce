@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,14 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('admin.products.index', compact('categories'));
+        $brands = Brand::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('admin.products.index', compact(
+            'categories',
+            'brands'
+        ));
     }
 
     /**
@@ -31,7 +39,7 @@ class ProductController extends Controller
      */
     public function data(): JsonResponse
     {
-        $products = Product::with('category')
+        $products = Product::with(['category', 'brand'])
             ->latest()
             ->get()
             ->map(function (Product $product) {
@@ -40,8 +48,12 @@ class ProductController extends Controller
                     'name' => $product->name,
                     'slug' => $product->slug,
                     'sku' => $product->sku,
+
                     'category' => $product->category?->name,
                     'category_id' => $product->category_id,
+
+                    'brand' => $product->brand?->name,
+                    'brand_id' => $product->brand_id,
 
                     'image' => $product->image
                         ? Storage::url($product->image)
@@ -73,7 +85,6 @@ class ProductController extends Controller
     {
         $validated = $request->validated();
 
-        // Generate slug automatically from product name if not provided.
         $validated['slug'] = $this->generateSlug(
             $validated['slug'] ?? $validated['name']
         );
@@ -81,7 +92,6 @@ class ProductController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');
 
-        // Upload product image.
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')
                 ->store('products', 'public');
@@ -92,7 +102,7 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Product created successfully.',
-            'product' => $product,
+            'product' => $product->load(['category', 'brand']),
         ], 201);
     }
 
@@ -105,7 +115,6 @@ class ProductController extends Controller
     ): JsonResponse {
         $validated = $request->validated();
 
-        // Generate unique slug and ignore current product.
         $validated['slug'] = $this->generateSlug(
             $validated['slug'] ?? $validated['name'],
             $product->id
@@ -114,9 +123,7 @@ class ProductController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');
 
-        // Replace old image if a new image is uploaded.
         if ($request->hasFile('image')) {
-
             if ($product->image) {
                 Storage::disk('public')->delete($product->image);
             }
@@ -138,7 +145,6 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): JsonResponse
     {
-        // Delete product image from storage.
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
         }
@@ -160,7 +166,6 @@ class ProductController extends Controller
     ): string {
         $original = Str::slug($value);
 
-        // Handle names containing no slug-compatible characters.
         if ($original === '') {
             $original = 'product';
         }
@@ -170,11 +175,11 @@ class ProductController extends Controller
 
         while (
             Product::where('slug', $slug)
-            ->when(
-                $ignoreId,
-                fn($query) => $query->where('id', '!=', $ignoreId)
-            )
-            ->exists()
+                ->when(
+                    $ignoreId,
+                    fn($query) => $query->where('id', '!=', $ignoreId)
+                )
+                ->exists()
         ) {
             $slug = $original . '-' . $counter++;
         }

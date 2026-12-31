@@ -21,6 +21,10 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\CouponApplyController;
 
+use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Customer\ProductReviewController;
+use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
+
 /*
 |--------------------------------------------------------------------------
 | Customer Storefront
@@ -166,6 +170,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/coupons', [CouponController::class, 'index'])
             ->name('coupons.index');
+
+        // Brand Management
+        Route::prefix('brands')->name('brands.')->controller(BrandController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/data', 'data')->name('data');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{brand}', 'show')->name('show');
+            Route::put('/{brand}', 'update')->name('update');
+            Route::delete('/{brand}', 'destroy')->name('destroy');
+        });
+
+        // Product Review Management
+        Route::prefix('reviews')->name('reviews.')->controller(AdminProductReviewController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::patch('/{review}/approve', 'approve')->name('approve');
+            Route::patch('/{review}/reject', 'reject')->name('reject');
+            Route::delete('/{review}', 'destroy')->name('destroy');
+        });
     });
 });
 
@@ -221,6 +243,16 @@ Route::middleware(['auth', 'customer'])->group(function () {
 
     Route::get('/my-account/orders/{order}', [CustomerOrderController::class, 'show'])
         ->name('customer.orders.show');
+
+    // Product Reviews
+    Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
+        ->name('customer.reviews.store');
+
+    Route::put('/my-account/reviews/{review}', [ProductReviewController::class, 'update'])
+        ->name('customer.reviews.update');
+
+    Route::delete('/my-account/reviews/{review}', [ProductReviewController::class, 'destroy'])
+        ->name('customer.reviews.destroy');
 
     // Customer Logout
     Route::post('/logout', [CustomerAuthController::class, 'logout'])

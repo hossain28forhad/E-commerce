@@ -64,6 +64,7 @@
                         <th>Product</th>
                         <th>SKU</th>
                         <th>Category</th>
+                        <th>Brand</th>
                         <th>Price</th>
                         <th>Stock</th>
                         <th>Status</th>
@@ -83,6 +84,7 @@
 
     <div class="my-3 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
 
+        {{-- Modal Header --}}
         <div class="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 py-3">
             <div>
                 <h2 id="modalTitle" class="text-xl font-bold text-gray-900">Add Product</h2>
@@ -105,6 +107,7 @@
 
                 <div class="grid gap-5 sm:grid-cols-2">
 
+                    {{-- Product Name --}}
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-sm font-semibold text-gray-700">
                             Product Name *
@@ -113,6 +116,7 @@
                             class="w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none">
                     </div>
 
+                    {{-- SKU --}}
                     <div>
                         <label class="mb-2 block text-sm font-semibold text-gray-700">
                             SKU *
@@ -121,6 +125,7 @@
                             class="w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none">
                     </div>
 
+                    {{-- Category --}}
                     <div>
                         <label class="mb-2 block text-sm font-semibold text-gray-700">
                             Category *
@@ -129,11 +134,33 @@
                             class="w-full rounded-xl border border-gray-300 px-3 py-2">
                             <option value="">Select Category</option>
                             @foreach ($categories as $category)
-                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                <option value="{{ $category->id }}">
+                                    {{ $category->name }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
 
+                    {{-- Brand --}}
+                    <div class="sm:col-span-2">
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">
+                            Brand
+                        </label>
+                        <select name="brand_id" id="brand_id"
+                            class="w-full rounded-xl border border-gray-300 px-3 py-2">
+                            <option value="">Select Brand (Optional)</option>
+                            @foreach ($brands as $brand)
+                                <option value="{{ $brand->id }}">
+                                    {{ $brand->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Select a brand or leave it empty.
+                        </p>
+                    </div>
+
+                    {{-- Short Description --}}
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-sm font-semibold text-gray-700">
                             Short Description
@@ -142,6 +169,7 @@
                             class="w-full rounded-xl border border-gray-300 px-3 py-2"></textarea>
                     </div>
 
+                    {{-- Full Description --}}
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-sm font-semibold text-gray-700">
                             Full Description
@@ -195,7 +223,8 @@
                     Product Image
                 </label>
 
-                <input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp"
+                <input type="file" name="image" id="image"
+                    accept="image/jpeg,image/png,image/webp"
                     class="w-full rounded-xl border border-gray-300 p-3">
 
                 <img id="imagePreview" src="" alt="Product Preview"
@@ -253,7 +282,8 @@ window.addEventListener('jquery:ready', function () {
     };
 
     function modal(show = true) {
-        $('#productModal').toggleClass('hidden', !show)
+        $('#productModal')
+            .toggleClass('hidden', !show)
             .toggleClass('flex', show);
     }
 
@@ -261,6 +291,7 @@ window.addEventListener('jquery:ready', function () {
         $('#totalProducts').text(products.length);
         $('#activeProducts').text(products.filter(p => p.is_active).length);
         $('#inactiveProducts').text(products.filter(p => !p.is_active).length);
+
         $('#lowStockProducts').text(
             products.filter(p => Number(p.stock_quantity) <= 5).length
         );
@@ -276,8 +307,10 @@ window.addEventListener('jquery:ready', function () {
         return $('<div>').text(value ?? '').html();
     }
 
+    // DataTable
     table = new window.DataTable('#productsTable', {
         processing: true,
+
         ajax: {
             url: urls.data,
             dataSrc: function (json) {
@@ -285,7 +318,9 @@ window.addEventListener('jquery:ready', function () {
                 return json.data || [];
             }
         },
+
         order: [],
+
         columns: [
             {
                 data: 'image',
@@ -303,16 +338,34 @@ window.addEventListener('jquery:ready', function () {
                         <div class="text-xs text-gray-500">${escapeHtml(row.slug)}</div>`;
                 }
             },
-            { data: 'sku' },
-            { data: 'category' },
+            {
+                data: 'sku'
+            },
+            {
+                data: 'category',
+                defaultContent: '-'
+            },
+            {
+                data: 'brand',
+                defaultContent: '-',
+                render: function (value) {
+                    return value
+                        ? `<span class="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-700">${escapeHtml(value)}</span>`
+                        : '<span class="text-gray-400">—</span>';
+                }
+            },
             {
                 data: 'price',
                 render: function (value, type, row) {
                     let price = `৳${Number(value).toFixed(2)}`;
-                    if (row.discount_price !== null &&
-                        Number(row.discount_price) < Number(value)) {
+
+                    if (
+                        row.discount_price !== null &&
+                        Number(row.discount_price) < Number(value)
+                    ) {
                         price += `<div class="text-xs font-semibold text-red-600">৳${Number(row.discount_price).toFixed(2)}</div>`;
                     }
+
                     return price;
                 }
             },
@@ -320,7 +373,9 @@ window.addEventListener('jquery:ready', function () {
                 data: 'stock_quantity',
                 render: function (value) {
                     const color = Number(value) <= 5
-                        ? 'text-red-600' : 'text-gray-700';
+                        ? 'text-red-600'
+                        : 'text-gray-700';
+
                     return `<span class="font-semibold ${color}">${value}</span>`;
                 }
             },
@@ -339,33 +394,54 @@ window.addEventListener('jquery:ready', function () {
                 render: function () {
                     return `
                         <div class="flex gap-2">
-                            <button type="button" class="editProduct rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">Edit</button>
-                            <button type="button" class="deleteProduct rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">Delete</button>
+                            <button type="button"
+                                class="editProduct rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
+                                Edit
+                            </button>
+
+                            <button type="button"
+                                class="deleteProduct rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                                Delete
+                            </button>
                         </div>`;
                 }
             }
         ]
     });
 
+    // Reset Form
     function resetForm() {
         $('#productForm')[0].reset();
+
         $('#productId').val('');
-        $('#imagePreview').attr('src', '').addClass('hidden');
+
+        $('#imagePreview')
+            .attr('src', '')
+            .addClass('hidden');
+
         $('#is_active').prop('checked', true);
+
+        $('#brand_id').val('');
     }
 
+    // Open Create Modal
     $('#addProductBtn').on('click', function () {
         isEdit = false;
+
         resetForm();
+
         $('#modalTitle').text('Add Product');
         $('#saveProductBtn').text('Save Product');
+
         modal();
     });
 
+    // Close Modal
     $('#closeProductModal, #cancelProductModal').on('click', function () {
         modal(false);
     });
 
+    // Image Preview
     $('#image').on('change', function () {
         const file = this.files[0];
 
@@ -376,35 +452,47 @@ window.addEventListener('jquery:ready', function () {
         }
     });
 
+    // Edit Product
     $('#productsTable').on('click', '.editProduct', function () {
         const row = table.row($(this).closest('tr')).data();
 
         if (!row) return;
 
         isEdit = true;
+
         resetForm();
 
         $('#productId').val(row.id);
         $('#name').val(row.name);
         $('#sku').val(row.sku);
         $('#category_id').val(row.category_id);
+
+        // Select existing brand
+        $('#brand_id').val(row.brand_id || '');
+
         $('#short_description').val(row.short_description);
         $('#description').val(row.description);
+
         $('#price').val(row.price);
         $('#discount_price').val(row.discount_price);
         $('#stock_quantity').val(row.stock_quantity);
+
         $('#is_active').prop('checked', row.is_active);
         $('#is_featured').prop('checked', row.is_featured);
 
         if (row.image) {
-            $('#imagePreview').attr('src', row.image).removeClass('hidden');
+            $('#imagePreview')
+                .attr('src', row.image)
+                .removeClass('hidden');
         }
 
         $('#modalTitle').text('Edit Product');
         $('#saveProductBtn').text('Update Product');
+
         modal();
     });
 
+    // Create / Update Product
     $('#productForm').on('submit', function (e) {
         e.preventDefault();
 
@@ -420,7 +508,9 @@ window.addEventListener('jquery:ready', function () {
             formData.append('_method', 'PUT');
         }
 
-        $('#saveProductBtn').prop('disabled', true).text('Saving...');
+        $('#saveProductBtn')
+            .prop('disabled', true)
+            .text('Saving...');
 
         $.ajax({
             url: url,
@@ -428,26 +518,34 @@ window.addEventListener('jquery:ready', function () {
             data: formData,
             processData: false,
             contentType: false,
+
             headers: {
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
+
             success: function (response) {
                 toastr.success(response.message);
+
                 modal(false);
                 resetForm();
                 refreshTable();
             },
+
             error: function (xhr) {
                 if (xhr.status === 422) {
                     const errors = xhr.responseJSON.errors || {};
+
                     Object.values(errors).flat().forEach(message => {
                         toastr.error(message);
                     });
                 } else {
-                    toastr.error(xhr.responseJSON?.message || 'Something went wrong.');
+                    toastr.error(
+                        xhr.responseJSON?.message || 'Something went wrong.'
+                    );
                 }
             },
+
             complete: function () {
                 $('#saveProductBtn')
                     .prop('disabled', false)
@@ -456,6 +554,7 @@ window.addEventListener('jquery:ready', function () {
         });
     });
 
+    // Delete Product
     $('#productsTable').on('click', '.deleteProduct', function () {
         const row = table.row($(this).closest('tr')).data();
 
@@ -468,22 +567,29 @@ window.addEventListener('jquery:ready', function () {
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
             confirmButtonText: 'Yes, Delete'
+
         }).then(result => {
+
             if (!result.isConfirmed) return;
 
             $.ajax({
                 url: urls.destroy.replace('__ID__', row.id),
                 method: 'DELETE',
+
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
                     'Accept': 'application/json'
                 },
+
                 success: function (response) {
                     toastr.success(response.message);
                     refreshTable();
                 },
+
                 error: function (xhr) {
-                    toastr.error(xhr.responseJSON?.message || 'Delete failed.');
+                    toastr.error(
+                        xhr.responseJSON?.message || 'Delete failed.'
+                    );
                 }
             });
         });
