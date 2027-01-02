@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\StockMovement;
 
 class CheckoutController extends Controller
 {
@@ -262,6 +263,7 @@ class CheckoutController extends Controller
             /*
              * Create order items and reduce stock.
              */
+
             foreach ($orderItems as $orderItem) {
 
                 $order->items()->create([
@@ -275,18 +277,29 @@ class CheckoutController extends Controller
                     'total' => $orderItem['total'],
                 ]);
 
-                if ($orderItem['variation_model']) {
-                    $orderItem['variation_model']->decrement(
-                        'stock_quantity',
-                        $orderItem['quantity']
-                    );
-                } else {
-                    $orderItem['product']->decrement(
-                        'stock_quantity',
-                        $orderItem['quantity']
-                    );
-                }
+                $stockable = $orderItem['variation_model']
+                    ?? $orderItem['product'];
+
+                $previousQuantity = (int) $stockable->stock_quantity;
+                $orderedQuantity = (int) $orderItem['quantity'];
+
+                $stockable->decrement('stock_quantity', $orderedQuantity);
+
+                $newQuantity = (int) $stockable->fresh()->stock_quantity;
+
+                StockMovement::create([
+                    'product_id' => $orderItem['product_id'],
+                    'variation_id' => $orderItem['variation_id'],
+                    'user_id' => Auth::id(),
+                    'type' => 'order',
+                    'quantity' => -$orderedQuantity,
+                    'previous_quantity' => $previousQuantity,
+                    'new_quantity' => $newQuantity,
+                    'reason' => 'order',
+                    'note' => 'Stock deducted for Order: ' . $order->order_number,
+                ]);
             }
+
 
             /*
              * Record coupon usage and increment usage count.

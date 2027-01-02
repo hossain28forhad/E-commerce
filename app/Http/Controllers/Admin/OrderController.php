@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\StockMovement;
 
 class OrderController extends Controller
 {
@@ -146,7 +147,8 @@ class OrderController extends Controller
                 ]);
             }
 
-            // Restore stock only on the first cancellation.
+
+            // Restore stock and record movements only on first cancellation.
             if (
                 $newStatus === 'cancelled' &&
                 $oldStatus !== 'cancelled'
@@ -155,36 +157,54 @@ class OrderController extends Controller
 
                 foreach ($lockedOrder->items as $item) {
 
+                    $stockable = null;
+                    $variationId = null;
+
                     if ($item->variation_id) {
-                        if ($item->variation) {
-                            $item->variation->increment(
-                                'stock_quantity',
-                                $item->quantity
-                            );
+
+                        if (!$item->variation) {
+                            continue;
                         }
 
-                        continue;
+                        $stockable = $item->variation;
+                        $variationId = $item->variation_id;
+                    } else {
+
+                        $isVariationItem = filled($item->variation) ||
+                            (
+                                $item->sku &&
+                                $item->product &&
+                                $item->sku !== $item->product->sku
+                            );
+
+                        if ($isVariationItem || !$item->product) {
+                            continue;
+                        }
+
+                        $stockable = $item->product;
                     }
 
-                    $isVariationItem = filled($item->variation) ||
-                        (
-                            $item->sku &&
-                            $item->product &&
-                            $item->sku !== $item->product->sku
-                        );
+                    $previousQuantity = (int) $stockable->stock_quantity;
+                    $restoredQuantity = (int) $item->quantity;
 
-                    if ($isVariationItem) {
-                        continue;
-                    }
+                    $stockable->increment('stock_quantity', $restoredQuantity);
 
-                    if ($item->product) {
-                        $item->product->increment(
-                            'stock_quantity',
-                            $item->quantity
-                        );
-                    }
+                    $newQuantity = (int) $stockable->fresh()->stock_quantity;
+
+                    StockMovement::create([
+                        'product_id' => $item->product_id,
+                        'variation_id' => $variationId,
+                        'user_id' => auth()->id(),
+                        'type' => 'cancellation',
+                        'quantity' => $restoredQuantity,
+                        'previous_quantity' => $previousQuantity,
+                        'new_quantity' => $newQuantity,
+                        'reason' => 'cancellation',
+                        'note' => 'Stock restored for Order: ' . $lockedOrder->order_number,
+                    ]);
                 }
             }
+
 
             // Handle payment timestamp.
             $updateData = $validated;

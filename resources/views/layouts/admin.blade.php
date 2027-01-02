@@ -123,8 +123,23 @@
                     <span class="text-lg">❔</span>
                     FAQ Management
                 </a>
+                {{-- Inventory Management --}}
+                <a href="{{ route('admin.inventory.index') }}"
+                    class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-600">
+                    <span>📦</span>
+                    Inventory Management
+                </a>
 
+                {{-- Supplier Management --}}
+                <a href="{{ route('admin.suppliers.index') }}"
+                    class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition
+   {{ request()->routeIs('admin.suppliers.*')
+        ? 'bg-red-50 text-red-600'
+        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
 
+                    <i class="fa-solid fa-truck w-5 text-center"></i>
+                    Supplier Management
+                </a>
 
             </nav>
 

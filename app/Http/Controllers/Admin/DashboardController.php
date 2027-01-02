@@ -11,6 +11,9 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        $threshold = (int) config('inventory.low_stock_threshold', 5);
+
+        // Store statistics
         $totalProducts = Product::count();
 
         $totalCategories = Category::count();
@@ -19,10 +22,34 @@ class DashboardController extends Controller
 
         $totalStock = Product::sum('stock_quantity');
 
-        $lowStockProducts = Product::where('stock_quantity', '<=', 5)
-            ->where('is_active', true)
+        // Inventory statistics (active products only)
+        $lowStockProducts = Product::where('is_active', true)
+            ->where('stock_quantity', '>', 0)
+            ->where('stock_quantity', '<=', $threshold)
             ->count();
 
+        $outOfStockProducts = Product::where('is_active', true)
+            ->where('stock_quantity', '<=', 0)
+            ->count();
+
+        // Low stock product list
+        $lowStockList = Product::with(['category', 'brand'])
+            ->where('is_active', true)
+            ->where('stock_quantity', '>', 0)
+            ->where('stock_quantity', '<=', $threshold)
+            ->orderBy('stock_quantity')
+            ->take(10)
+            ->get();
+
+        // Out of stock product list
+        $outOfStockList = Product::with(['category', 'brand'])
+            ->where('is_active', true)
+            ->where('stock_quantity', '<=', 0)
+            ->latest()
+            ->take(10)
+            ->get();
+
+        // Recent products
         $recentProducts = Product::with('category')
             ->latest()
             ->take(5)
@@ -34,7 +61,11 @@ class DashboardController extends Controller
             'totalCustomers',
             'totalStock',
             'lowStockProducts',
-            'recentProducts'
+            'outOfStockProducts',
+            'lowStockList',
+            'outOfStockList',
+            'recentProducts',
+            'threshold'
         ));
     }
 }

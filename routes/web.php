@@ -32,6 +32,10 @@ use App\Http\Controllers\Admin\ProductQuestionController as AdminProductQuestion
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\FaqController as PublicFaqController;
 use App\Http\Controllers\Admin\ProductImageController;
+use App\Http\Controllers\Admin\StockMovementController;
+
+use App\Http\Controllers\Admin\SupplierController;
+use App\Http\Controllers\Admin\PurchaseController;
 
 /*
 |--------------------------------------------------------------------------
@@ -224,6 +228,23 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::delete('/{image}', 'destroy')->name('destroy');
                 Route::put('/reorder', 'reorder')->name('reorder');
             });
+        // Inventory Management
+        Route::prefix('inventory')
+            ->name('inventory.')
+            ->controller(StockMovementController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/export', 'export')->name('export');
+                Route::post('/adjust', 'adjust')->name('adjust');
+                Route::get('/history', 'history')->name('history');
+            });
+
+        // Supplier Management
+        Route::resource('suppliers', SupplierController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        // Purchase Management
+        Route::resource('purchases', PurchaseController::class)
+            ->only(['index', 'create', 'store', 'show']);
     });
 });
 
