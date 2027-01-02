@@ -128,6 +128,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('products.data');
         Route::post('/products/bulk-action', [ProductController::class, 'bulkAction'])
             ->name('products.bulk-action');
+        Route::post('/products/export', [ProductController::class, 'export'])
+            ->name('products.export');
+        Route::post('/products/import', [ProductController::class, 'import'])
+            ->name('products.import');
         Route::resource('products', ProductController::class)
             ->except(['show', 'create', 'edit']);
 

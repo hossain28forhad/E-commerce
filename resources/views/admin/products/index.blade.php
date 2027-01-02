@@ -49,6 +49,43 @@
             <h2 class="text-lg font-bold text-gray-900">All Products</h2>
             <p class="mt-1 text-sm text-gray-500">Your product inventory.</p>
 
+            {{-- Import / Export --}}
+            <div class="mt-4 flex flex-wrap gap-3">
+
+                <button type="button" id="exportAllProducts"
+                    class="rounded-lg border border-green-600 bg-white px-4 py-2 text-sm font-semibold text-green-700 hover:bg-green-50">
+                    ↓ Export All CSV
+                </button>
+
+                <button type="button" id="exportSelectedProducts"
+                    disabled
+                    class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    ↓ Export Selected CSV
+                </button>
+
+                <input
+                    type="file"
+                    id="importProductsFile"
+                    accept=".csv,.txt,text/csv"
+                    class="hidden">
+
+                <button type="button" id="importProductsButton"
+                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    ↑ Import CSV
+                </button>
+            </div>
+
+            {{-- Import Progress --}}
+            <div id="importProgress" class="mt-4 hidden">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="font-semibold text-blue-700">Importing products...</span>
+                    <span class="text-gray-500">Please wait</span>
+                </div>
+                <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-200">
+                    <div class="h-full w-full animate-pulse rounded-full bg-blue-600"></div>
+                </div>
+            </div>
+
             {{-- Bulk Action Toolbar --}}
             <div class="mt-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center">
 
@@ -97,7 +134,6 @@
                         <th>Actions</th>
                     </tr>
                 </thead>
-
                 <tbody></tbody>
             </table>
         </div>
@@ -178,7 +214,6 @@
                         <textarea name="description" id="description" rows="3"
                             class="w-full rounded-xl border border-gray-300 px-3 py-2"></textarea>
                     </div>
-
                 </div>
             </div>
 
@@ -234,9 +269,7 @@
                     multiple accept="image/jpeg,image/png,image/webp"
                     class="w-full rounded-xl border border-gray-300 p-3">
 
-                <div id="galleryPreview"
-                    class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
-                </div>
+                <div id="galleryPreview" class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5"></div>
 
                 <button type="button" id="uploadGalleryBtn"
                     class="mt-3 hidden rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
@@ -271,7 +304,6 @@
                     Save Product
                 </button>
             </div>
-
         </form>
     </div>
 </div>
@@ -279,16 +311,17 @@
 
 @push('scripts')
 <script>
-window.addEventListener('jquery:ready', function () {
+window.addEventListener('jquery:ready', function() {
 
+    const $ = window.jQuery;
     const csrfToken = $('meta[name="csrf-token"]').attr('content');
 
     let table = null;
     let isEdit = false;
     let draggedGalleryItem = null;
     let galleryReorderRequest = null;
+    let importRequest = null;
 
-    // Selected product IDs
     const selectedProductIds = new Set();
 
     const urls = {
@@ -296,8 +329,9 @@ window.addEventListener('jquery:ready', function () {
         store: @json(route('admin.products.store')),
         update: @json(route('admin.products.update', ['product' => '__ID__'])),
         destroy: @json(route('admin.products.destroy', ['product' => '__ID__'])),
-
         bulkAction: @json(route('admin.products.bulk-action')),
+        export: @json(route('admin.products.export')),
+        import: @json(route('admin.products.import')),
 
         galleryStore: @json(route('admin.products.images.store', ['product' => '__ID__'])),
         galleryDestroy: @json(route('admin.products.images.destroy', [
@@ -337,24 +371,27 @@ window.addEventListener('jquery:ready', function () {
             selectedProductIds.size === 0
         );
 
-        const currentPageCheckboxes = table
-            .rows({ page: 'current' })
-            .nodes()
-            .to$()
-            .find('.product-checkbox');
+        $('#exportSelectedProducts').prop(
+            'disabled',
+            selectedProductIds.size === 0
+        );
 
-        const checkedCount = currentPageCheckboxes.filter(':checked').length;
+        if (!table) return;
+
+        const checkboxes = table.rows({
+            page: 'current'
+        }).nodes().to$().find('.product-checkbox');
+
+        const checkedCount = checkboxes.filter(':checked').length;
 
         $('#selectAllProducts').prop(
             'checked',
-            currentPageCheckboxes.length > 0 &&
-            checkedCount === currentPageCheckboxes.length
+            checkboxes.length > 0 && checkedCount === checkboxes.length
         );
 
         $('#selectAllProducts').prop(
             'indeterminate',
-            checkedCount > 0 &&
-            checkedCount < currentPageCheckboxes.length
+            checkedCount > 0 && checkedCount < checkboxes.length
         );
     }
 
@@ -370,7 +407,10 @@ window.addEventListener('jquery:ready', function () {
         );
     }
 
-    // Render Gallery Images
+    // --------------------------------------------------
+    // Gallery Rendering
+    // --------------------------------------------------
+
     function renderGalleryImages(images, productId) {
         const container = $('#galleryPreview');
         container.empty();
@@ -412,19 +452,21 @@ window.addEventListener('jquery:ready', function () {
         renderGalleryImages(product?.gallery_images || [], productId);
     }
 
+    // --------------------------------------------------
     // DataTable
+    // --------------------------------------------------
+
     table = new window.DataTable('#productsTable', {
         processing: true,
 
         ajax: {
             url: urls.data,
 
-            dataSrc: function (json) {
+            dataSrc: function(json) {
                 const products = json.data || [];
 
                 updateSummary(products);
 
-                // Remove selected IDs which no longer exist
                 const existingIds = new Set(
                     products.map(product => Number(product.id))
                 );
@@ -447,7 +489,7 @@ window.addEventListener('jquery:ready', function () {
                 orderable: false,
                 searchable: false,
 
-                render: function (id) {
+                render: function(id) {
                     return `
                         <input type="checkbox"
                             class="product-checkbox h-4 w-4 cursor-pointer accent-red-600"
@@ -460,7 +502,7 @@ window.addEventListener('jquery:ready', function () {
                 data: 'image',
                 orderable: false,
 
-                render: function (value) {
+                render: function(value) {
                     return value
                         ? `<img src="${escapeHtml(value)}" class="h-12 w-12 rounded-lg object-cover" alt="Product">`
                         : '<div class="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-400">No image</div>';
@@ -469,18 +511,25 @@ window.addEventListener('jquery:ready', function () {
             {
                 data: 'name',
 
-                render: function (value, type, row) {
-                    return `<div class="font-semibold text-gray-900">${escapeHtml(value)}</div>
-                        <div class="text-xs text-gray-500">${escapeHtml(row.slug)}</div>`;
+                render: function(value, type, row) {
+                    return `
+                        <div class="font-semibold text-gray-900">${escapeHtml(value)}</div>
+                        <div class="text-xs text-gray-500">${escapeHtml(row.slug)}</div>
+                    `;
                 }
             },
-            { data: 'sku' },
-            { data: 'category', defaultContent: '-' },
+            {
+                data: 'sku'
+            },
+            {
+                data: 'category',
+                defaultContent: '-'
+            },
             {
                 data: 'brand',
                 defaultContent: '-',
 
-                render: function (value) {
+                render: function(value) {
                     return value
                         ? `<span class="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-700">${escapeHtml(value)}</span>`
                         : '<span class="text-gray-400">—</span>';
@@ -489,7 +538,7 @@ window.addEventListener('jquery:ready', function () {
             {
                 data: 'price',
 
-                render: function (value, type, row) {
+                render: function(value, type, row) {
                     let price = `৳${Number(value).toFixed(2)}`;
 
                     if (
@@ -505,7 +554,7 @@ window.addEventListener('jquery:ready', function () {
             {
                 data: 'stock_quantity',
 
-                render: function (value) {
+                render: function(value) {
                     const color = Number(value) <= 5
                         ? 'text-red-600'
                         : 'text-gray-700';
@@ -516,7 +565,7 @@ window.addEventListener('jquery:ready', function () {
             {
                 data: 'is_active',
 
-                render: function (value) {
+                render: function(value) {
                     return value
                         ? '<span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">Active</span>'
                         : '<span class="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">Inactive</span>';
@@ -527,7 +576,7 @@ window.addEventListener('jquery:ready', function () {
                 orderable: false,
                 searchable: false,
 
-                render: function () {
+                render: function() {
                     return `
                         <div class="flex gap-2">
                             <button type="button"
@@ -539,62 +588,70 @@ window.addEventListener('jquery:ready', function () {
                                 class="deleteProduct rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
                                 Delete
                             </button>
-                        </div>`;
+                        </div>
+                    `;
                 }
             }
         ]
     });
 
-    // Restore selected checkbox state after DataTable redraw
-    table.on('draw', function () {
-        table.rows({ page: 'current' }).nodes().to$()
-            .find('.product-checkbox')
-            .each(function () {
-                $(this).prop(
-                    'checked',
-                    selectedProductIds.has(Number($(this).val()))
-                );
-            });
+    // Restore selection after redraw
+    table.on('draw', function() {
+        table.rows({
+            page: 'current'
+        }).nodes().to$()
+        .find('.product-checkbox')
+        .each(function() {
+            $(this).prop(
+                'checked',
+                selectedProductIds.has(Number($(this).val()))
+            );
+        });
 
         updateBulkSelection();
     });
 
-    // Individual Product Selection
-    $('#productsTable').on('change', '.product-checkbox', function () {
-        const productId = Number($(this).val());
+    // Individual Selection
+    $('#productsTable').on('change', '.product-checkbox', function() {
+        const id = Number($(this).val());
 
         if (this.checked) {
-            selectedProductIds.add(productId);
+            selectedProductIds.add(id);
         } else {
-            selectedProductIds.delete(productId);
+            selectedProductIds.delete(id);
         }
 
         updateBulkSelection();
     });
 
-    // Select All Products on Current Page
-    $('#selectAllProducts').on('change', function () {
+    // Select Current Page
+    $('#selectAllProducts').on('change', function() {
         const checked = this.checked;
 
-        table.rows({ page: 'current' }).nodes().to$()
-            .find('.product-checkbox')
-            .each(function () {
-                const productId = Number($(this).val());
+        table.rows({
+            page: 'current'
+        }).nodes().to$()
+        .find('.product-checkbox')
+        .each(function() {
+            const id = Number($(this).val());
 
-                $(this).prop('checked', checked);
+            $(this).prop('checked', checked);
 
-                if (checked) {
-                    selectedProductIds.add(productId);
-                } else {
-                    selectedProductIds.delete(productId);
-                }
-            });
+            if (checked) {
+                selectedProductIds.add(id);
+            } else {
+                selectedProductIds.delete(id);
+            }
+        });
 
         updateBulkSelection();
     });
 
-    // Apply Bulk Action
-    $('#applyBulkAction').on('click', function () {
+    // --------------------------------------------------
+    // Bulk Actions
+    // --------------------------------------------------
+
+    $('#applyBulkAction').on('click', function() {
         const action = $('#bulkAction').val();
         const ids = Array.from(selectedProductIds);
 
@@ -608,7 +665,7 @@ window.addEventListener('jquery:ready', function () {
             return;
         }
 
-        const actionLabels = {
+        const labels = {
             activate: 'activate',
             deactivate: 'deactivate',
             delete: 'permanently delete'
@@ -616,16 +673,10 @@ window.addEventListener('jquery:ready', function () {
 
         Swal.fire({
             title: 'Confirm Bulk Action',
-
-            text: `Are you sure you want to ${actionLabels[action]} ${ids.length} selected product(s)?`,
-
+            text: `Are you sure you want to ${labels[action]} ${ids.length} selected product(s)?`,
             icon: 'warning',
             showCancelButton: true,
-
-            confirmButtonColor: action === 'delete'
-                ? '#dc2626'
-                : '#2563eb',
-
+            confirmButtonColor: action === 'delete' ? '#dc2626' : '#2563eb',
             confirmButtonText: 'Yes, Continue'
 
         }).then(result => {
@@ -649,20 +700,21 @@ window.addEventListener('jquery:ready', function () {
                     'Accept': 'application/json'
                 },
 
-                success: function (response) {
+                success: function(response) {
                     toastr.success(response.message);
 
                     selectedProductIds.clear();
-
                     $('#bulkAction').val('');
-                    $('#selectAllProducts').prop('checked', false);
-                    $('#selectAllProducts').prop('indeterminate', false);
+                    $('#selectAllProducts').prop({
+                        checked: false,
+                        indeterminate: false
+                    });
 
-                    updateBulkSelection();
                     refreshTable();
+                    updateBulkSelection();
                 },
 
-                error: function (xhr) {
+                error: function(xhr) {
                     const errors = xhr.responseJSON?.errors || {};
 
                     if (Object.keys(errors).length) {
@@ -670,22 +722,246 @@ window.addEventListener('jquery:ready', function () {
                             toastr.error(message);
                         });
                     } else {
-                        toastr.error(
-                            xhr.responseJSON?.message || 'Bulk action failed.'
-                        );
+                        toastr.error(xhr.responseJSON?.message || 'Bulk action failed.');
                     }
                 },
 
-                complete: function () {
-                    button
-                        .prop('disabled', selectedProductIds.size === 0)
-                        .text('Apply Action');
+                complete: function() {
+                    button.text('Apply Action');
+                    updateBulkSelection();
                 }
             });
         });
     });
 
-    // Reset Form
+    // --------------------------------------------------
+    // CSV Export
+    // --------------------------------------------------
+
+    $('#exportAllProducts').on('click', function() {
+        exportProducts('all');
+    });
+
+    $('#exportSelectedProducts').on('click', function() {
+        exportProducts('selected');
+    });
+
+    function exportProducts(mode) {
+        const ids = Array.from(selectedProductIds);
+
+        if (mode === 'selected' && ids.length === 0) {
+            toastr.warning('Please select at least one product.');
+            return;
+        }
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = urls.export;
+        form.style.display = 'none';
+
+        const tokenInput = document.createElement('input');
+        tokenInput.type = 'hidden';
+        tokenInput.name = '_token';
+        tokenInput.value = csrfToken;
+        form.appendChild(tokenInput);
+
+        const modeInput = document.createElement('input');
+        modeInput.type = 'hidden';
+        modeInput.name = 'mode';
+        modeInput.value = mode;
+        form.appendChild(modeInput);
+
+        if (mode === 'selected') {
+            ids.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = id;
+                form.appendChild(input);
+            });
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+
+        setTimeout(() => form.remove(), 1000);
+    }
+
+    // --------------------------------------------------
+    // CSV Import
+    // --------------------------------------------------
+
+    $('#importProductsButton').on('click', function() {
+        if (importRequest) return;
+
+        $('#importProductsFile').trigger('click');
+    });
+
+    $('#importProductsFile').on('change', function() {
+        const file = this.files[0];
+
+        if (!file) return;
+
+        const extension = file.name.split('.').pop().toLowerCase();
+
+        if (!['csv', 'txt'].includes(extension)) {
+            toastr.error('Please select a CSV or TXT file.');
+            $(this).val('');
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            toastr.error('Maximum CSV file size is 10MB.');
+            $(this).val('');
+            return;
+        }
+
+        Swal.fire({
+            title: 'Import Products?',
+            html: `
+                <p class="text-sm text-gray-600">
+                    File: <strong>${escapeHtml(file.name)}</strong>
+                </p>
+                <p class="mt-2 text-sm text-gray-500">
+                    Products with duplicate SKU or invalid data will be skipped.
+                </p>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Import',
+            confirmButtonColor: '#2563eb',
+            cancelButtonText: 'Cancel'
+
+        }).then(result => {
+            if (!result.isConfirmed) {
+                $('#importProductsFile').val('');
+                return;
+            }
+
+            uploadProductCsv(file);
+        });
+    });
+
+    function uploadProductCsv(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const button = $('#importProductsButton');
+
+        button.prop('disabled', true).text('Importing...');
+        $('#importProgress').removeClass('hidden');
+
+        importRequest = $.ajax({
+            url: urls.import,
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+
+            success: function(response) {
+                const imported = Number(response.imported || 0);
+                const failed = Number(response.failed || 0);
+                const errors = response.errors || [];
+
+                let report = `
+                    <div class="space-y-3 text-left">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="rounded-xl bg-green-50 p-4 text-center">
+                                <p class="text-sm text-green-700">Imported</p>
+                                <p class="text-2xl font-bold text-green-700">${imported}</p>
+                            </div>
+
+                            <div class="rounded-xl bg-red-50 p-4 text-center">
+                                <p class="text-sm text-red-700">Failed</p>
+                                <p class="text-2xl font-bold text-red-700">${failed}</p>
+                            </div>
+                        </div>
+                `;
+
+                if (errors.length) {
+                    report += `
+                        <div class="max-h-64 overflow-y-auto rounded-xl border border-gray-200 p-3">
+                            <h4 class="mb-3 font-bold text-gray-900">Failed Rows</h4>
+                    `;
+
+                    errors.forEach(item => {
+                        report += `
+                            <div class="mb-3 border-b border-gray-100 pb-3">
+                                <p class="text-sm font-bold text-red-700">
+                                    Row ${Number(item.row)} — SKU: ${escapeHtml(item.sku || 'N/A')}
+                                </p>
+                                <ul class="mt-1 list-inside list-disc text-xs text-gray-600">
+                                    ${(item.errors || []).map(error =>
+                                        `<li>${escapeHtml(error)}</li>`
+                                    ).join('')}
+                                </ul>
+                            </div>
+                        `;
+                    });
+
+                    report += '</div>';
+                }
+
+                report += '</div>';
+
+                Swal.fire({
+                    icon: failed > 0 ? 'warning' : 'success',
+                    title: 'Import Completed',
+                    html: report,
+                    width: 650,
+                    confirmButtonText: 'Done'
+
+                }).then(() => {
+                    selectedProductIds.clear();
+
+                    $('#selectAllProducts').prop({
+                        checked: false,
+                        indeterminate: false
+                    });
+
+                    updateBulkSelection();
+                    refreshTable();
+                });
+            },
+
+            error: function(xhr) {
+                const errors = xhr.responseJSON?.errors || {};
+                const messages = Object.values(errors).flat();
+
+                let errorMessage = xhr.responseJSON?.message
+                    || 'Something went wrong while importing products.';
+
+                if (messages.length) {
+                    errorMessage += '\n\n' + messages.join('\n');
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Import Failed',
+                    text: errorMessage
+                });
+            },
+
+            complete: function() {
+                importRequest = null;
+
+                button.prop('disabled', false).text('↑ Import CSV');
+
+                $('#importProgress').addClass('hidden');
+                $('#importProductsFile').val('');
+            }
+        });
+    }
+
+    // --------------------------------------------------
+    // Product Form
+    // --------------------------------------------------
+
     function resetForm() {
         $('#productForm')[0].reset();
 
@@ -704,8 +980,7 @@ window.addEventListener('jquery:ready', function () {
         $('#brand_id').val('');
     }
 
-    // Add Product
-    $('#addProductBtn').on('click', function () {
+    $('#addProductBtn').on('click', function() {
         isEdit = false;
         resetForm();
 
@@ -715,13 +990,12 @@ window.addEventListener('jquery:ready', function () {
         modal();
     });
 
-    // Close Modal
-    $('#closeProductModal, #cancelProductModal').on('click', function () {
+    $('#closeProductModal, #cancelProductModal').on('click', function() {
         modal(false);
     });
 
     // Main Image Preview
-    $('#image').on('change', function () {
+    $('#image').on('change', function() {
         const file = this.files[0];
 
         if (file) {
@@ -731,8 +1005,11 @@ window.addEventListener('jquery:ready', function () {
         }
     });
 
-    // Gallery Upload Preview
-    $('#galleryImages').on('change', function () {
+    // --------------------------------------------------
+    // Gallery Upload
+    // --------------------------------------------------
+
+    $('#galleryImages').on('change', function() {
         const files = Array.from(this.files);
 
         $('#galleryPreview').empty();
@@ -783,8 +1060,7 @@ window.addEventListener('jquery:ready', function () {
         $('#uploadGalleryBtn').removeClass('hidden');
     });
 
-    // Upload Gallery Images
-    $('#uploadGalleryBtn').on('click', function () {
+    $('#uploadGalleryBtn').on('click', function() {
         const productId = $('#productId').val();
         const files = $('#galleryImages')[0].files;
 
@@ -820,18 +1096,18 @@ window.addEventListener('jquery:ready', function () {
                 'Accept': 'application/json'
             },
 
-            success: function (response) {
+            success: function(response) {
                 toastr.success(response.message || 'Gallery images uploaded successfully.');
 
                 $('#galleryImages').val('');
                 $('#uploadGalleryBtn').addClass('hidden');
 
-                refreshTable(function () {
+                refreshTable(function() {
                     loadGalleryImages(productId);
                 });
             },
 
-            error: function (xhr) {
+            error: function(xhr) {
                 const errors = xhr.responseJSON?.errors || {};
 
                 if (Object.keys(errors).length) {
@@ -841,14 +1117,17 @@ window.addEventListener('jquery:ready', function () {
                 }
             },
 
-            complete: function () {
+            complete: function() {
                 button.prop('disabled', false).text('Upload Gallery Images');
             }
         });
     });
 
-    // Drag & Drop Gallery Sorting
-    $('#galleryPreview').on('dragstart', '.gallery-sort-item', function (e) {
+    // --------------------------------------------------
+    // Gallery Drag & Drop
+    // --------------------------------------------------
+
+    $('#galleryPreview').on('dragstart', '.gallery-sort-item', function(e) {
         draggedGalleryItem = this;
 
         $(this).addClass('opacity-40');
@@ -861,7 +1140,7 @@ window.addEventListener('jquery:ready', function () {
         );
     });
 
-    $('#galleryPreview').on('dragover', '.gallery-sort-item', function (e) {
+    $('#galleryPreview').on('dragover', '.gallery-sort-item', function(e) {
         e.preventDefault();
 
         if (!draggedGalleryItem || draggedGalleryItem === this) {
@@ -883,25 +1162,24 @@ window.addEventListener('jquery:ready', function () {
         }
     });
 
-    $('#galleryPreview').on('drop', '.gallery-sort-item', function (e) {
+    $('#galleryPreview').on('drop', '.gallery-sort-item', function(e) {
         e.preventDefault();
     });
 
-    $('#galleryPreview').on('dragend', '.gallery-sort-item', function () {
+    $('#galleryPreview').on('dragend', '.gallery-sort-item', function() {
         $(this).removeClass('opacity-40');
         draggedGalleryItem = null;
 
         saveGalleryOrder();
     });
 
-    // Save Gallery Image Order
     function saveGalleryOrder() {
         const productId = $('#productId').val();
 
         if (!productId) return;
 
         const imageIds = $('#galleryPreview .gallery-sort-item')
-            .map(function () {
+            .map(function() {
                 return Number($(this).data('image-id'));
             })
             .get();
@@ -925,7 +1203,7 @@ window.addEventListener('jquery:ready', function () {
                 'Accept': 'application/json'
             },
 
-            success: function (response) {
+            success: function(response) {
                 toastr.success(
                     response.message || 'Gallery image order updated successfully.'
                 );
@@ -933,26 +1211,26 @@ window.addEventListener('jquery:ready', function () {
                 refreshTable();
             },
 
-            error: function (xhr, status) {
+            error: function(xhr, status) {
                 if (status === 'abort') return;
 
                 toastr.error(
                     xhr.responseJSON?.message || 'Failed to update image order.'
                 );
 
-                refreshTable(function () {
+                refreshTable(function() {
                     loadGalleryImages(productId);
                 });
             },
 
-            complete: function () {
+            complete: function() {
                 galleryReorderRequest = null;
             }
         });
     }
 
     // Delete Gallery Image
-    $('#galleryPreview').on('click', '.deleteGalleryImage', function () {
+    $('#galleryPreview').on('click', '.deleteGalleryImage', function() {
         const productId = $(this).data('product-id');
         const imageId = $(this).data('image-id');
 
@@ -965,7 +1243,6 @@ window.addEventListener('jquery:ready', function () {
             confirmButtonText: 'Yes, Delete'
 
         }).then(result => {
-
             if (!result.isConfirmed) return;
 
             $.ajax({
@@ -974,30 +1251,36 @@ window.addEventListener('jquery:ready', function () {
                     .replace('__IMAGE__', imageId),
 
                 method: 'POST',
-                data: { _method: 'DELETE' },
+
+                data: {
+                    _method: 'DELETE'
+                },
 
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
                     'Accept': 'application/json'
                 },
 
-                success: function (response) {
+                success: function(response) {
                     toastr.success(response.message || 'Gallery image deleted successfully.');
 
-                    refreshTable(function () {
+                    refreshTable(function() {
                         loadGalleryImages(productId);
                     });
                 },
 
-                error: function (xhr) {
+                error: function(xhr) {
                     toastr.error(xhr.responseJSON?.message || 'Image deletion failed.');
                 }
             });
         });
     });
 
+    // --------------------------------------------------
     // Edit Product
-    $('#productsTable').on('click', '.editProduct', function () {
+    // --------------------------------------------------
+
+    $('#productsTable').on('click', '.editProduct', function() {
         const row = table.row($(this).closest('tr')).data();
 
         if (!row) return;
@@ -1035,8 +1318,11 @@ window.addEventListener('jquery:ready', function () {
         modal();
     });
 
+    // --------------------------------------------------
     // Create / Update Product
-    $('#productForm').on('submit', function (e) {
+    // --------------------------------------------------
+
+    $('#productForm').on('submit', function(e) {
         e.preventDefault();
 
         const id = $('#productId').val();
@@ -1067,7 +1353,7 @@ window.addEventListener('jquery:ready', function () {
                 'Accept': 'application/json'
             },
 
-            success: function (response) {
+            success: function(response) {
                 toastr.success(response.message || 'Product saved successfully.');
 
                 modal(false);
@@ -1075,7 +1361,7 @@ window.addEventListener('jquery:ready', function () {
                 refreshTable();
             },
 
-            error: function (xhr) {
+            error: function(xhr) {
                 const errors = xhr.responseJSON?.errors || {};
 
                 if (Object.keys(errors).length) {
@@ -1085,7 +1371,7 @@ window.addEventListener('jquery:ready', function () {
                 }
             },
 
-            complete: function () {
+            complete: function() {
                 $('#saveProductBtn')
                     .prop('disabled', false)
                     .text(isEdit ? 'Update Product' : 'Save Product');
@@ -1093,8 +1379,11 @@ window.addEventListener('jquery:ready', function () {
         });
     });
 
+    // --------------------------------------------------
     // Delete Single Product
-    $('#productsTable').on('click', '.deleteProduct', function () {
+    // --------------------------------------------------
+
+    $('#productsTable').on('click', '.deleteProduct', function() {
         const row = table.row($(this).closest('tr')).data();
 
         if (!row) return;
@@ -1108,7 +1397,6 @@ window.addEventListener('jquery:ready', function () {
             confirmButtonText: 'Yes, Delete'
 
         }).then(result => {
-
             if (!result.isConfirmed) return;
 
             $.ajax({
@@ -1120,7 +1408,7 @@ window.addEventListener('jquery:ready', function () {
                     'Accept': 'application/json'
                 },
 
-                success: function (response) {
+                success: function(response) {
                     selectedProductIds.delete(Number(row.id));
 
                     updateBulkSelection();
@@ -1130,14 +1418,13 @@ window.addEventListener('jquery:ready', function () {
                     refreshTable();
                 },
 
-                error: function (xhr) {
+                error: function(xhr) {
                     toastr.error(xhr.responseJSON?.message || 'Delete failed.');
                 }
             });
         });
     });
 
-    // Initial bulk selection state
     updateBulkSelection();
 
 });
