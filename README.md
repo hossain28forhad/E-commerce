@@ -2,7 +2,7 @@
 
 A modern, full-featured Ecommerce Web Application built with Laravel, MySQL, Tailwind CSS, jQuery AJAX, and other modern web technologies.
 
-The project is being developed module by module with a focus on clean code, security, performance, and a user-friendly shopping experience.
+The project is being developed module by module with a focus on clean code, security, performance, inventory control, and a user-friendly shopping experience.
 
 ## Project Information
 
@@ -64,6 +64,9 @@ The following features have already been developed.
 - Header Navigation
 - Dashboard page
 - Responsive Admin Interface
+- Low Stock Alerts
+- Out of Stock Alerts
+- Configurable Low Stock Threshold
 
 ### 3. Category Management
 - Create Category
@@ -97,6 +100,9 @@ The following features have already been developed.
 - Featured Products
 - Category Relationship
 - Brand Relationship
+- Product Bulk Actions
+- CSV Product Export
+- CSV Product Import
 
 ### 6. Product Variation Management
 - Create Product Variations
@@ -110,7 +116,15 @@ The following features have already been developed.
 - Active/Inactive Status
 - Variation Validation
 
-### 7. Storefront
+### 7. Product Image Gallery
+- Multiple Product Images
+- Product Image Upload
+- Product Image Deletion
+- Product Image Reordering
+- Product Image Gallery on Storefront
+- Main Product Image Management
+
+### 8. Storefront
 - Homepage
 - Shop Page
 - Product Listing
@@ -122,7 +136,7 @@ The following features have already been developed.
 - Related Products
 - Brand Filtering
 
-### 8. Shopping Cart
+### 9. Shopping Cart
 - Add to Cart
 - Guest Shopping Cart
 - Customer Shopping Cart
@@ -135,7 +149,7 @@ The following features have already been developed.
 - Dynamic Cart Item Count
 - Product and Variation Stock Validation
 
-### 9. Checkout System
+### 10. Checkout System
 - Guest Checkout
 - Customer Checkout
 - Customer Information
@@ -149,7 +163,7 @@ The following features have already been developed.
 - Automatic Stock Reduction
 - Cart Clearing After Successful Order
 
-### 10. Customer Account & Order History
+### 11. Customer Account & Order History
 - Customer Account Dashboard
 - My Orders
 - Order History
@@ -157,7 +171,7 @@ The following features have already been developed.
 - Customer Order Access Protection
 - Customer Order Tracking
 
-### 11. Admin Order Management
+### 12. Admin Order Management
 - View All Orders
 - Search Orders
 - Filter by Order Status
@@ -169,7 +183,7 @@ The following features have already been developed.
 - Cancel Orders
 - Restore Product Stock on Order Cancellation
 
-### 12. Customer Management
+### 13. Customer Management
 - View Customers
 - Customer Details
 - Customer Order History
@@ -177,7 +191,7 @@ The following features have already been developed.
 - Filter Customers
 - Activate/Deactivate Customers
 
-### 13. Coupon Management
+### 14. Coupon Management
 - Create Coupons
 - Edit Coupons
 - Delete Coupons
@@ -196,7 +210,7 @@ The following features have already been developed.
 - Coupon Usage Tracking
 - Coupon Validation During Order Placement
 
-### 14. Product Reviews & Ratings
+### 15. Product Reviews & Ratings
 - Customer Product Reviews
 - Product Ratings
 - Review Management
@@ -204,14 +218,14 @@ The following features have already been developed.
 - Review Status Management
 - Product Rating Display
 
-### 15. Wishlist Management
+### 16. Wishlist Management
 - Add Products to Wishlist
 - Remove Products from Wishlist
 - Customer Wishlist Page
 - Customer-specific Wishlist
 - Wishlist Access Protection
 
-### 16. Product Comparison
+### 17. Product Comparison
 - Add Products to Compare
 - Remove Products from Compare
 - Product Comparison Page
@@ -219,13 +233,13 @@ The following features have already been developed.
 - Compare Product Prices
 - Compare Product Availability
 
-### 17. Recently Viewed Products
+### 18. Recently Viewed Products
 - Track Recently Viewed Products
 - Recently Viewed Products Section
 - Display Recently Viewed Products
 - Avoid Duplicate Product Entries
 
-### 18. Product Questions & Answers
+### 19. Product Questions & Answers
 - Customer Product Questions
 - Submit Product Questions
 - Admin Question Management
@@ -233,7 +247,7 @@ The following features have already been developed.
 - Answer Customer Questions
 - Question and Answer Display on Product Details Page
 
-### 19. FAQ Management
+### 20. FAQ Management
 - Create FAQs
 - View FAQs
 - Edit FAQs
@@ -245,6 +259,57 @@ The following features have already been developed.
 - FAQ Search
 - FAQ Category Filtering
 - Expandable FAQ Accordion
+
+### 21. Inventory Management
+- Inventory Dashboard
+- Product Stock Tracking
+- Variation Stock Tracking
+- Stock Adjustment
+- Stock Movement History
+- Stock Movement Records
+- Previous and New Stock Quantity Tracking
+- Stock Movement Reasons
+- Purchase-related Stock Movement
+- Order-related Stock Movement
+- Cancellation-related Stock Movement
+- Low Stock Alerts
+- Out of Stock Alerts
+- Inventory CSV Export
+
+### 22. Supplier Management
+- Create Suppliers
+- View Suppliers
+- Edit Suppliers
+- Delete Suppliers
+- Supplier Company Information
+- Contact Person Information
+- Supplier Email and Phone
+- Supplier Address
+- Supplier Notes
+- Active/Inactive Supplier Status
+
+### 23. Purchase Management
+- Create Purchase Orders
+- Purchase Number Generation
+- Supplier Selection
+- Purchase Date
+- Purchase Notes
+- Add Multiple Purchase Items
+- Product and Variation Selection
+- Purchase Quantity
+- Unit Cost
+- Purchase Item Subtotal
+- Purchase Total Calculation
+- Purchase Details Page
+- Draft Purchase Status
+- Receive Stock
+- Automatic Product Stock Increase
+- Automatic Variation Stock Increase
+- Purchase Receiving Date
+- Purchase-linked Stock Movement History
+- Prevent Duplicate Stock Receiving
+- Product Name and SKU Snapshot
+- Variation Details Snapshot
 
 ---
 
@@ -263,24 +328,25 @@ The following features are planned for future development.
 - Refund Management
 
 ### 2. Advanced Product Management
-- Multiple Product Images
-- Product Image Gallery
 - Product Specifications
 - Product Tags
 - Best Selling Products
 - New Arrival Products
-- Related Product Management
-- Product Import/Export (Excel/CSV)
+- Advanced Related Product Management
+- Advanced Product Search
+- Advanced Product Filtering
 
-### 3. Inventory Management
-- Advanced Stock Management
-- Low Stock Alerts
-- Out of Stock Notifications
-- Stock History
-- Stock Adjustment
-- Inventory Reports
-- Product-wise Stock Tracking
-- Variation-wise Stock Tracking
+### 3. Advanced Inventory & Purchase Management
+- Purchase Editing
+- Purchase Deletion with Stock Safety
+- Purchase Return Management
+- Supplier-wise Purchase Reports
+- Date-wise Purchase Reports
+- Product-wise Purchase Reports
+- Inventory Valuation
+- Advanced Stock Reports
+- Stock Transfer Management
+- Purchase Invoice Printing
 
 ### 4. Advanced Order Management
 - Order Invoice PDF
@@ -329,6 +395,8 @@ The following features are planned for future development.
 - Customer Reports
 - Product Performance Reports
 - Inventory Reports
+- Purchase Reports
+- Supplier Reports
 - Revenue Analytics
 - Export Reports to Excel, CSV and PDF
 
@@ -379,6 +447,9 @@ app/
 │   └── Middleware/
 ├── Models/
 
+config/
+└── inventory.php
+
 database/
 ├── migrations/
 ├── seeders/
@@ -390,7 +461,10 @@ resources/
 └── views/
     ├── admin/
     │   ├── faqs/
-    │   └── questions/
+    │   ├── questions/
+    │   ├── inventory/
+    │   ├── suppliers/
+    │   └── purchases/
     ├── auth/
     ├── customer/
     ├── layouts/
@@ -442,13 +516,19 @@ Configure your database credentials in the `.env` file.
 php artisan migrate
 ```
 
-### 6. Build Frontend Assets
+### 6. Create Storage Link
+
+```bash
+php artisan storage:link
+```
+
+### 7. Build Frontend Assets
 
 ```bash
 npm run build
 ```
 
-### 7. Start Development Server
+### 8. Start Development Server
 
 ```bash
 php artisan serve
@@ -480,6 +560,9 @@ php artisan test
 - [x] Brand Management
 - [x] Product Management
 - [x] Product Variation Management
+- [x] Product Image Gallery
+- [x] Product Bulk Actions
+- [x] Product CSV Import/Export
 - [x] Storefront
 - [x] Shopping Cart
 - [x] Checkout System
@@ -494,8 +577,15 @@ php artisan test
 - [x] Recently Viewed Products
 - [x] Product Questions & Answers
 - [x] FAQ Management
+- [x] Inventory Management
+- [x] Stock Movement History
+- [x] Low Stock & Out of Stock Alerts
+- [x] Inventory CSV Export
+- [x] Supplier Management
+- [x] Purchase Management
+- [x] Stock Receiving
 - [ ] Payment Gateway Integration
-- [ ] Advanced Inventory Management
+- [ ] Advanced Inventory & Purchase Reports
 - [ ] Shipping Management
 - [ ] Advanced Reports & Analytics
 - [ ] Email Notifications
