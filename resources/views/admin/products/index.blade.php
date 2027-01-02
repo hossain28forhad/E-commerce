@@ -44,15 +44,48 @@
 
     {{-- Product Table --}}
     <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+
         <div class="border-b border-gray-200 px-6 py-5">
             <h2 class="text-lg font-bold text-gray-900">All Products</h2>
             <p class="mt-1 text-sm text-gray-500">Your product inventory.</p>
+
+            {{-- Bulk Action Toolbar --}}
+            <div class="mt-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center">
+
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-semibold text-gray-700">Selected:</span>
+
+                    <span id="selectedProductCount"
+                        class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                        0
+                    </span>
+                </div>
+
+                <select id="bulkAction"
+                    class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                    <option value="">Choose Action</option>
+                    <option value="activate">Activate Selected</option>
+                    <option value="deactivate">Deactivate Selected</option>
+                    <option value="delete">Delete Selected</option>
+                </select>
+
+                <button type="button" id="applyBulkAction"
+                    disabled
+                    class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    Apply Action
+                </button>
+            </div>
         </div>
 
         <div class="overflow-x-auto p-5">
             <table id="productsTable" class="w-full text-sm">
                 <thead>
                     <tr>
+                        <th>
+                            <input type="checkbox" id="selectAllProducts"
+                                class="h-4 w-4 cursor-pointer accent-red-600"
+                                aria-label="Select all products on current page">
+                        </th>
                         <th>Image</th>
                         <th>Product</th>
                         <th>SKU</th>
@@ -64,6 +97,7 @@
                         <th>Actions</th>
                     </tr>
                 </thead>
+
                 <tbody></tbody>
             </table>
         </div>
@@ -193,7 +227,7 @@
                 <h3 class="mb-2 font-bold text-gray-900">Product Gallery Images</h3>
 
                 <p class="mb-3 text-xs text-gray-500">
-                    Save the product first. Then upload up to 10 images per upload, maximum 5MB each.
+                    Save the product first. Upload up to 10 images per upload, maximum 5MB each.
                 </p>
 
                 <input type="file" id="galleryImages"
@@ -251,16 +285,27 @@ window.addEventListener('jquery:ready', function () {
 
     let table = null;
     let isEdit = false;
+    let draggedGalleryItem = null;
+    let galleryReorderRequest = null;
+
+    // Selected product IDs
+    const selectedProductIds = new Set();
 
     const urls = {
         data: @json(route('admin.products.data')),
         store: @json(route('admin.products.store')),
         update: @json(route('admin.products.update', ['product' => '__ID__'])),
         destroy: @json(route('admin.products.destroy', ['product' => '__ID__'])),
+
+        bulkAction: @json(route('admin.products.bulk-action')),
+
         galleryStore: @json(route('admin.products.images.store', ['product' => '__ID__'])),
         galleryDestroy: @json(route('admin.products.images.destroy', [
             'product' => '__PRODUCT__',
             'image' => '__IMAGE__'
+        ])),
+        galleryReorder: @json(route('admin.products.images.reorder', [
+            'product' => '__ID__'
         ]))
     };
 
@@ -278,8 +323,38 @@ window.addEventListener('jquery:ready', function () {
         $('#totalProducts').text(products.length);
         $('#activeProducts').text(products.filter(p => p.is_active).length);
         $('#inactiveProducts').text(products.filter(p => !p.is_active).length);
+
         $('#lowStockProducts').text(
             products.filter(p => Number(p.stock_quantity) <= 5).length
+        );
+    }
+
+    function updateBulkSelection() {
+        $('#selectedProductCount').text(selectedProductIds.size);
+
+        $('#applyBulkAction').prop(
+            'disabled',
+            selectedProductIds.size === 0
+        );
+
+        const currentPageCheckboxes = table
+            .rows({ page: 'current' })
+            .nodes()
+            .to$()
+            .find('.product-checkbox');
+
+        const checkedCount = currentPageCheckboxes.filter(':checked').length;
+
+        $('#selectAllProducts').prop(
+            'checked',
+            currentPageCheckboxes.length > 0 &&
+            checkedCount === currentPageCheckboxes.length
+        );
+
+        $('#selectAllProducts').prop(
+            'indeterminate',
+            checkedCount > 0 &&
+            checkedCount < currentPageCheckboxes.length
         );
     }
 
@@ -295,6 +370,7 @@ window.addEventListener('jquery:ready', function () {
         );
     }
 
+    // Render Gallery Images
     function renderGalleryImages(images, productId) {
         const container = $('#galleryPreview');
         container.empty();
@@ -308,17 +384,24 @@ window.addEventListener('jquery:ready', function () {
 
         images.forEach(image => {
             container.append(`
-                <div class="relative overflow-hidden rounded-lg border group">
+                <div class="gallery-sort-item relative cursor-grab overflow-hidden rounded-lg border border-gray-200 bg-white"
+                    draggable="true"
+                    data-image-id="${Number(image.id)}">
+
                     <img src="${escapeHtml(image.image)}"
-                        class="h-24 w-full object-cover"
+                        class="pointer-events-none h-24 w-full object-cover"
                         alt="Gallery image">
 
-                    <button type="button"
-                        class="deleteGalleryImage absolute right-1 top-1 rounded bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
-                        data-image-id="${Number(image.id)}"
-                        data-product-id="${Number(productId)}">
-                        Delete
-                    </button>
+                    <div class="flex items-center justify-between gap-1 px-2 py-1">
+                        <span class="text-xs text-gray-500">↕ Drag</span>
+
+                        <button type="button"
+                            class="deleteGalleryImage rounded bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                            data-image-id="${Number(image.id)}"
+                            data-product-id="${Number(productId)}">
+                            Delete
+                        </button>
+                    </div>
                 </div>
             `);
         });
@@ -335,9 +418,24 @@ window.addEventListener('jquery:ready', function () {
 
         ajax: {
             url: urls.data,
+
             dataSrc: function (json) {
-                updateSummary(json.data || []);
-                return json.data || [];
+                const products = json.data || [];
+
+                updateSummary(products);
+
+                // Remove selected IDs which no longer exist
+                const existingIds = new Set(
+                    products.map(product => Number(product.id))
+                );
+
+                selectedProductIds.forEach(id => {
+                    if (!existingIds.has(id)) {
+                        selectedProductIds.delete(id);
+                    }
+                });
+
+                return products;
             }
         },
 
@@ -345,8 +443,23 @@ window.addEventListener('jquery:ready', function () {
 
         columns: [
             {
+                data: 'id',
+                orderable: false,
+                searchable: false,
+
+                render: function (id) {
+                    return `
+                        <input type="checkbox"
+                            class="product-checkbox h-4 w-4 cursor-pointer accent-red-600"
+                            value="${Number(id)}"
+                            aria-label="Select product">
+                    `;
+                }
+            },
+            {
                 data: 'image',
                 orderable: false,
+
                 render: function (value) {
                     return value
                         ? `<img src="${escapeHtml(value)}" class="h-12 w-12 rounded-lg object-cover" alt="Product">`
@@ -355,6 +468,7 @@ window.addEventListener('jquery:ready', function () {
             },
             {
                 data: 'name',
+
                 render: function (value, type, row) {
                     return `<div class="font-semibold text-gray-900">${escapeHtml(value)}</div>
                         <div class="text-xs text-gray-500">${escapeHtml(row.slug)}</div>`;
@@ -365,6 +479,7 @@ window.addEventListener('jquery:ready', function () {
             {
                 data: 'brand',
                 defaultContent: '-',
+
                 render: function (value) {
                     return value
                         ? `<span class="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-700">${escapeHtml(value)}</span>`
@@ -373,6 +488,7 @@ window.addEventListener('jquery:ready', function () {
             },
             {
                 data: 'price',
+
                 render: function (value, type, row) {
                     let price = `৳${Number(value).toFixed(2)}`;
 
@@ -388,13 +504,18 @@ window.addEventListener('jquery:ready', function () {
             },
             {
                 data: 'stock_quantity',
+
                 render: function (value) {
-                    const color = Number(value) <= 5 ? 'text-red-600' : 'text-gray-700';
+                    const color = Number(value) <= 5
+                        ? 'text-red-600'
+                        : 'text-gray-700';
+
                     return `<span class="font-semibold ${color}">${value}</span>`;
                 }
             },
             {
                 data: 'is_active',
+
                 render: function (value) {
                     return value
                         ? '<span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">Active</span>'
@@ -405,6 +526,7 @@ window.addEventListener('jquery:ready', function () {
                 data: null,
                 orderable: false,
                 searchable: false,
+
                 render: function () {
                     return `
                         <div class="flex gap-2">
@@ -421,6 +543,146 @@ window.addEventListener('jquery:ready', function () {
                 }
             }
         ]
+    });
+
+    // Restore selected checkbox state after DataTable redraw
+    table.on('draw', function () {
+        table.rows({ page: 'current' }).nodes().to$()
+            .find('.product-checkbox')
+            .each(function () {
+                $(this).prop(
+                    'checked',
+                    selectedProductIds.has(Number($(this).val()))
+                );
+            });
+
+        updateBulkSelection();
+    });
+
+    // Individual Product Selection
+    $('#productsTable').on('change', '.product-checkbox', function () {
+        const productId = Number($(this).val());
+
+        if (this.checked) {
+            selectedProductIds.add(productId);
+        } else {
+            selectedProductIds.delete(productId);
+        }
+
+        updateBulkSelection();
+    });
+
+    // Select All Products on Current Page
+    $('#selectAllProducts').on('change', function () {
+        const checked = this.checked;
+
+        table.rows({ page: 'current' }).nodes().to$()
+            .find('.product-checkbox')
+            .each(function () {
+                const productId = Number($(this).val());
+
+                $(this).prop('checked', checked);
+
+                if (checked) {
+                    selectedProductIds.add(productId);
+                } else {
+                    selectedProductIds.delete(productId);
+                }
+            });
+
+        updateBulkSelection();
+    });
+
+    // Apply Bulk Action
+    $('#applyBulkAction').on('click', function () {
+        const action = $('#bulkAction').val();
+        const ids = Array.from(selectedProductIds);
+
+        if (!ids.length) {
+            toastr.warning('Please select at least one product.');
+            return;
+        }
+
+        if (!action) {
+            toastr.warning('Please choose a bulk action.');
+            return;
+        }
+
+        const actionLabels = {
+            activate: 'activate',
+            deactivate: 'deactivate',
+            delete: 'permanently delete'
+        };
+
+        Swal.fire({
+            title: 'Confirm Bulk Action',
+
+            text: `Are you sure you want to ${actionLabels[action]} ${ids.length} selected product(s)?`,
+
+            icon: 'warning',
+            showCancelButton: true,
+
+            confirmButtonColor: action === 'delete'
+                ? '#dc2626'
+                : '#2563eb',
+
+            confirmButtonText: 'Yes, Continue'
+
+        }).then(result => {
+            if (!result.isConfirmed) return;
+
+            const button = $('#applyBulkAction');
+
+            button.prop('disabled', true).text('Processing...');
+
+            $.ajax({
+                url: urls.bulkAction,
+                method: 'POST',
+
+                data: {
+                    ids: ids,
+                    action: action
+                },
+
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+
+                success: function (response) {
+                    toastr.success(response.message);
+
+                    selectedProductIds.clear();
+
+                    $('#bulkAction').val('');
+                    $('#selectAllProducts').prop('checked', false);
+                    $('#selectAllProducts').prop('indeterminate', false);
+
+                    updateBulkSelection();
+                    refreshTable();
+                },
+
+                error: function (xhr) {
+                    const errors = xhr.responseJSON?.errors || {};
+
+                    if (Object.keys(errors).length) {
+                        Object.values(errors).flat().forEach(message => {
+                            toastr.error(message);
+                        });
+                    } else {
+                        toastr.error(
+                            xhr.responseJSON?.message || 'Bulk action failed.'
+                        );
+                    }
+                },
+
+                complete: function () {
+                    button
+                        .prop('disabled', selectedProductIds.size === 0)
+                        .text('Apply Action');
+                }
+            });
+        });
     });
 
     // Reset Form
@@ -469,7 +731,7 @@ window.addEventListener('jquery:ready', function () {
         }
     });
 
-    // Gallery Preview
+    // Gallery Upload Preview
     $('#galleryImages').on('change', function () {
         const files = Array.from(this.files);
 
@@ -552,6 +814,7 @@ window.addEventListener('jquery:ready', function () {
             data: formData,
             processData: false,
             contentType: false,
+
             headers: {
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
@@ -584,6 +847,110 @@ window.addEventListener('jquery:ready', function () {
         });
     });
 
+    // Drag & Drop Gallery Sorting
+    $('#galleryPreview').on('dragstart', '.gallery-sort-item', function (e) {
+        draggedGalleryItem = this;
+
+        $(this).addClass('opacity-40');
+
+        e.originalEvent.dataTransfer.effectAllowed = 'move';
+
+        e.originalEvent.dataTransfer.setData(
+            'text/plain',
+            $(this).data('image-id').toString()
+        );
+    });
+
+    $('#galleryPreview').on('dragover', '.gallery-sort-item', function (e) {
+        e.preventDefault();
+
+        if (!draggedGalleryItem || draggedGalleryItem === this) {
+            return;
+        }
+
+        const rect = this.getBoundingClientRect();
+        const mouseX = e.originalEvent.clientX;
+        const mouseY = e.originalEvent.clientY;
+
+        const afterElement =
+            mouseY > rect.top + rect.height / 2 ||
+            mouseX > rect.left + rect.width / 2;
+
+        if (afterElement) {
+            $(this).after(draggedGalleryItem);
+        } else {
+            $(this).before(draggedGalleryItem);
+        }
+    });
+
+    $('#galleryPreview').on('drop', '.gallery-sort-item', function (e) {
+        e.preventDefault();
+    });
+
+    $('#galleryPreview').on('dragend', '.gallery-sort-item', function () {
+        $(this).removeClass('opacity-40');
+        draggedGalleryItem = null;
+
+        saveGalleryOrder();
+    });
+
+    // Save Gallery Image Order
+    function saveGalleryOrder() {
+        const productId = $('#productId').val();
+
+        if (!productId) return;
+
+        const imageIds = $('#galleryPreview .gallery-sort-item')
+            .map(function () {
+                return Number($(this).data('image-id'));
+            })
+            .get();
+
+        if (!imageIds.length) return;
+
+        if (galleryReorderRequest) {
+            galleryReorderRequest.abort();
+        }
+
+        galleryReorderRequest = $.ajax({
+            url: urls.galleryReorder.replace('__ID__', productId),
+            method: 'PUT',
+
+            data: {
+                images: imageIds
+            },
+
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+
+            success: function (response) {
+                toastr.success(
+                    response.message || 'Gallery image order updated successfully.'
+                );
+
+                refreshTable();
+            },
+
+            error: function (xhr, status) {
+                if (status === 'abort') return;
+
+                toastr.error(
+                    xhr.responseJSON?.message || 'Failed to update image order.'
+                );
+
+                refreshTable(function () {
+                    loadGalleryImages(productId);
+                });
+            },
+
+            complete: function () {
+                galleryReorderRequest = null;
+            }
+        });
+    }
+
     // Delete Gallery Image
     $('#galleryPreview').on('click', '.deleteGalleryImage', function () {
         const productId = $(this).data('product-id');
@@ -596,6 +963,7 @@ window.addEventListener('jquery:ready', function () {
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
             confirmButtonText: 'Yes, Delete'
+
         }).then(result => {
 
             if (!result.isConfirmed) return;
@@ -725,7 +1093,7 @@ window.addEventListener('jquery:ready', function () {
         });
     });
 
-    // Delete Product
+    // Delete Single Product
     $('#productsTable').on('click', '.deleteProduct', function () {
         const row = table.row($(this).closest('tr')).data();
 
@@ -738,6 +1106,7 @@ window.addEventListener('jquery:ready', function () {
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
             confirmButtonText: 'Yes, Delete'
+
         }).then(result => {
 
             if (!result.isConfirmed) return;
@@ -752,7 +1121,12 @@ window.addEventListener('jquery:ready', function () {
                 },
 
                 success: function (response) {
+                    selectedProductIds.delete(Number(row.id));
+
+                    updateBulkSelection();
+
                     toastr.success(response.message || 'Product deleted successfully.');
+
                     refreshTable();
                 },
 
@@ -762,6 +1136,9 @@ window.addEventListener('jquery:ready', function () {
             });
         });
     });
+
+    // Initial bulk selection state
+    updateBulkSelection();
 
 });
 </script>

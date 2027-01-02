@@ -41,33 +41,26 @@ use App\Http\Controllers\Admin\ProductImageController;
 
 Route::get('/', [StorefrontController::class, 'home'])
     ->name('home');
-
 Route::get('/shop', [StorefrontController::class, 'shop'])
     ->name('shop');
-
 Route::get('/faqs', [PublicFaqController::class, 'index'])
     ->name('faqs.index');
-
 Route::get('/products/{slug}', [StorefrontController::class, 'show'])
     ->name('products.show');
 
 // Coupon Apply / Remove
 Route::post('/coupon/apply', [CouponApplyController::class, 'apply'])
     ->name('coupon.apply');
-
 Route::delete('/coupon/remove', [CouponApplyController::class, 'remove'])
     ->name('coupon.remove');
 
 // Product Comparison
 Route::get('/compare', [CompareController::class, 'index'])
     ->name('compare.index');
-
 Route::post('/compare/{product}', [CompareController::class, 'store'])
     ->name('compare.store');
-
 Route::delete('/compare/{product}', [CompareController::class, 'destroy'])
     ->name('compare.destroy');
-
 Route::delete('/compare', [CompareController::class, 'clear'])
     ->name('compare.clear');
 
@@ -82,13 +75,10 @@ Route::get('/cart', [CartController::class, 'index'])
 
 Route::post('/cart/add', [CartController::class, 'add'])
     ->name('cart.add');
-
 Route::patch('/cart/update/{key}', [CartController::class, 'update'])
     ->name('cart.update');
-
 Route::delete('/cart/remove/{key}', [CartController::class, 'remove'])
     ->name('cart.remove');
-
 Route::delete('/cart/clear', [CartController::class, 'clear'])
     ->name('cart.clear');
 
@@ -101,10 +91,8 @@ Route::delete('/cart/clear', [CartController::class, 'clear'])
 
 Route::get('/checkout', [CheckoutController::class, 'index'])
     ->name('checkout.index');
-
 Route::post('/checkout/place-order', [CheckoutController::class, 'placeOrder'])
     ->name('checkout.place');
-
 Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])
     ->name('checkout.success');
 
@@ -126,21 +114,20 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
-
         Route::post('/logout', [AdminLoginController::class, 'destroy'])
             ->name('logout');
 
         // Category Management
         Route::get('/categories/data', [CategoryController::class, 'data'])
             ->name('categories.data');
-
         Route::resource('categories', CategoryController::class)
             ->except(['show', 'create', 'edit']);
 
         // Product Management
         Route::get('/products/data', [ProductController::class, 'data'])
             ->name('products.data');
-
+        Route::post('/products/bulk-action', [ProductController::class, 'bulkAction'])
+            ->name('products.bulk-action');
         Route::resource('products', ProductController::class)
             ->except(['show', 'create', 'edit']);
 
@@ -154,44 +141,32 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Order Management
         Route::get('/orders/data', [OrderController::class, 'data'])
             ->name('orders.data');
-
         Route::get('/orders/{order}', [OrderController::class, 'show'])
             ->name('orders.show');
-
         Route::put('/orders/{order}/status', [OrderController::class, 'updateStatus'])
             ->name('orders.update-status');
-
         Route::get('/orders', [OrderController::class, 'index'])
             ->name('orders.index');
-
         Route::get('/customers/data', [CustomerController::class, 'data'])
             ->name('customers.data');
-
         Route::get('/customers/{customer}', [CustomerController::class, 'show'])
             ->name('customers.show');
-
         Route::patch('/customers/{customer}/status', [CustomerController::class, 'updateStatus'])
             ->name('customers.update-status');
-
         Route::get('/customers', [CustomerController::class, 'index'])
             ->name('customers.index');
 
         // Coupon Management
         Route::get('/coupons/data', [CouponController::class, 'data'])
             ->name('coupons.data');
-
         Route::get('/coupons/{coupon}', [CouponController::class, 'show'])
             ->name('coupons.show');
-
         Route::post('/coupons', [CouponController::class, 'store'])
             ->name('coupons.store');
-
         Route::put('/coupons/{coupon}', [CouponController::class, 'update'])
             ->name('coupons.update');
-
         Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy'])
             ->name('coupons.destroy');
-
         Route::get('/coupons', [CouponController::class, 'index'])
             ->name('coupons.index');
 
@@ -217,16 +192,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('questions')->name('questions.')->group(function () {
             Route::get('/', [AdminProductQuestionController::class, 'index'])
                 ->name('index');
-
             Route::put('/{question}/answer', [AdminProductQuestionController::class, 'answer'])
                 ->name('answer');
-
             Route::patch('/{question}/approve', [AdminProductQuestionController::class, 'approve'])
                 ->name('approve');
-
             Route::patch('/{question}/reject', [AdminProductQuestionController::class, 'reject'])
                 ->name('reject');
-
             Route::delete('/{question}', [AdminProductQuestionController::class, 'destroy'])
                 ->name('destroy');
         });
@@ -263,13 +234,10 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/login', [CustomerAuthController::class, 'showLogin'])
         ->name('login');
-
     Route::post('/login', [CustomerAuthController::class, 'login'])
         ->name('login.store');
-
     Route::get('/register', [CustomerAuthController::class, 'showRegister'])
         ->name('register');
-
     Route::post('/register', [CustomerAuthController::class, 'register'])
         ->name('register.store');
 });
@@ -301,17 +269,14 @@ Route::middleware(['auth', 'customer'])->group(function () {
     // Customer Orders
     Route::get('/my-account/orders', [CustomerOrderController::class, 'index'])
         ->name('customer.orders.index');
-
     Route::get('/my-account/orders/{order}', [CustomerOrderController::class, 'show'])
         ->name('customer.orders.show');
 
     // Product Reviews
     Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
         ->name('customer.reviews.store');
-
     Route::put('/my-account/reviews/{review}', [ProductReviewController::class, 'update'])
         ->name('customer.reviews.update');
-
     Route::delete('/my-account/reviews/{review}', [ProductReviewController::class, 'destroy'])
         ->name('customer.reviews.destroy');
 
@@ -329,10 +294,8 @@ Route::middleware(['auth', 'customer'])->group(function () {
     // Customer Product Questions.
     Route::get('/my-account/questions', [ProductQuestionController::class, 'index'])
         ->name('customer.questions.index');
-
     Route::post('/products/{product}/questions', [ProductQuestionController::class, 'store'])
         ->name('customer.questions.store');
-
     Route::delete('/my-account/questions/{question}', [ProductQuestionController::class, 'destroy'])
         ->name('customer.questions.destroy');
     // Customer Logout

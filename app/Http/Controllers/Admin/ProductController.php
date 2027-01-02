@@ -10,8 +10,10 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -153,15 +155,92 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): JsonResponse
     {
+        $images = [];
+
         if ($product->image) {
-            Storage::disk('public')->delete($product->image);
+            $images[] = $product->image;
+        }
+
+        foreach ($product->images as $image) {
+            $images[] = $image->image;
         }
 
         $product->delete();
 
+        if (!empty($images)) {
+            Storage::disk('public')->delete($images);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Product deleted successfully.',
+        ]);
+    }
+
+    /**
+     * Perform bulk actions on selected products.
+     */
+    public function bulkAction(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:products,id'],
+            'action' => [
+                'required',
+                Rule::in(['activate', 'deactivate', 'delete']),
+            ],
+        ]);
+
+        $products = Product::with('images')
+            ->whereIn('id', $validated['ids'])
+            ->get();
+
+        if ($products->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No products found.',
+            ], 404);
+        }
+
+        if ($validated['action'] === 'activate') {
+            Product::whereIn('id', $products->pluck('id'))
+                ->update(['is_active' => true]);
+
+            $message = $products->count() . ' product(s) activated successfully.';
+        } elseif ($validated['action'] === 'deactivate') {
+            Product::whereIn('id', $products->pluck('id'))
+                ->update(['is_active' => false]);
+
+            $message = $products->count() . ' product(s) deactivated successfully.';
+        } else {
+            $filesToDelete = [];
+
+            foreach ($products as $product) {
+                if ($product->image) {
+                    $filesToDelete[] = $product->image;
+                }
+
+                foreach ($product->images as $image) {
+                    $filesToDelete[] = $image->image;
+                }
+            }
+
+            DB::transaction(function () use ($products) {
+                foreach ($products as $product) {
+                    $product->delete();
+                }
+            });
+
+            if (!empty($filesToDelete)) {
+                Storage::disk('public')->delete($filesToDelete);
+            }
+
+            $message = $products->count() . ' product(s) deleted successfully.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
         ]);
     }
 
@@ -183,11 +262,11 @@ class ProductController extends Controller
 
         while (
             Product::where('slug', $slug)
-            ->when(
-                $ignoreId,
-                fn($query) => $query->where('id', '!=', $ignoreId)
-            )
-            ->exists()
+                ->when(
+                    $ignoreId,
+                    fn($query) => $query->where('id', '!=', $ignoreId)
+                )
+                ->exists()
         ) {
             $slug = $original . '-' . $counter++;
         }
