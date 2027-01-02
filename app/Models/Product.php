@@ -75,4 +75,8 @@ class Product extends Model
     {
         return $this->hasMany(ProductQuestion::class);
     }
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
 }

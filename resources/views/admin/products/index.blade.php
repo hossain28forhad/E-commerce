@@ -4,21 +4,14 @@
 @section('content_width', 'max-w-7xl')
 
 @section('content')
-
 <div class="space-y-8">
 
     {{-- Header --}}
     <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <p class="text-sm font-semibold uppercase tracking-wider text-red-600">
-                Store Management
-            </p>
-            <h1 class="mt-2 text-3xl font-bold text-gray-900">
-                Products
-            </h1>
-            <p class="mt-1 text-sm text-gray-500">
-                Manage your store products, prices and inventory.
-            </p>
+            <p class="text-sm font-semibold uppercase tracking-wider text-red-600">Store Management</p>
+            <h1 class="mt-2 text-3xl font-bold text-gray-900">Products</h1>
+            <p class="mt-1 text-sm text-gray-500">Manage your store products, prices and inventory.</p>
         </div>
 
         <div class="flex flex-col gap-3 sm:flex-row">
@@ -75,7 +68,6 @@
             </table>
         </div>
     </div>
-
 </div>
 
 {{-- Product Modal --}}
@@ -97,7 +89,7 @@
             </button>
         </div>
 
-        <form id="productForm" enctype="multipart/form-data" class="space-y-4 overflow-y-auto p-5">
+        <form id="productForm" enctype="multipart/form-data" class="space-y-5 overflow-y-auto p-5">
 
             <input type="hidden" id="productId">
 
@@ -107,74 +99,49 @@
 
                 <div class="grid gap-5 sm:grid-cols-2">
 
-                    {{-- Product Name --}}
                     <div class="sm:col-span-2">
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Product Name *
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Product Name *</label>
                         <input type="text" name="name" id="name" required
                             class="w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none">
                     </div>
 
-                    {{-- SKU --}}
                     <div>
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            SKU *
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">SKU *</label>
                         <input type="text" name="sku" id="sku" required
-                            class="w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none">
+                            class="w-full rounded-xl border border-gray-300 px-3 py-2">
                     </div>
 
-                    {{-- Category --}}
                     <div>
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Category *
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Category *</label>
                         <select name="category_id" id="category_id" required
                             class="w-full rounded-xl border border-gray-300 px-3 py-2">
                             <option value="">Select Category</option>
                             @foreach ($categories as $category)
-                                <option value="{{ $category->id }}">
-                                    {{ $category->name }}
-                                </option>
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
                             @endforeach
                         </select>
                     </div>
 
-                    {{-- Brand --}}
                     <div class="sm:col-span-2">
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Brand
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Brand</label>
                         <select name="brand_id" id="brand_id"
                             class="w-full rounded-xl border border-gray-300 px-3 py-2">
                             <option value="">Select Brand (Optional)</option>
                             @foreach ($brands as $brand)
-                                <option value="{{ $brand->id }}">
-                                    {{ $brand->name }}
-                                </option>
+                                <option value="{{ $brand->id }}">{{ $brand->name }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">
-                            Select a brand or leave it empty.
-                        </p>
                     </div>
 
-                    {{-- Short Description --}}
                     <div class="sm:col-span-2">
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Short Description
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Short Description</label>
                         <textarea name="short_description" id="short_description" rows="2"
                             class="w-full rounded-xl border border-gray-300 px-3 py-2"></textarea>
                     </div>
 
-                    {{-- Full Description --}}
                     <div class="sm:col-span-2">
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Full Description
-                        </label>
-                        <textarea name="description" id="description" rows="2"
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Full Description</label>
+                        <textarea name="description" id="description" rows="3"
                             class="w-full rounded-xl border border-gray-300 px-3 py-2"></textarea>
                     </div>
 
@@ -186,42 +153,32 @@
                 <h3 class="mb-4 font-bold text-gray-900">Pricing & Inventory</h3>
 
                 <div class="grid gap-5 sm:grid-cols-3">
-
                     <div>
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Regular Price *
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Regular Price *</label>
                         <input type="number" name="price" id="price" min="0.01"
                             step="0.01" required
                             class="w-full rounded-xl border border-gray-300 px-3 py-2">
                     </div>
 
                     <div>
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Discount Price
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Discount Price</label>
                         <input type="number" name="discount_price" id="discount_price"
                             min="0.01" step="0.01"
                             class="w-full rounded-xl border border-gray-300 px-3 py-2">
                     </div>
 
                     <div>
-                        <label class="mb-2 block text-sm font-semibold text-gray-700">
-                            Stock Quantity *
-                        </label>
+                        <label class="mb-2 block text-sm font-semibold text-gray-700">Stock Quantity *</label>
                         <input type="number" name="stock_quantity" id="stock_quantity"
                             min="0" step="1" required
                             class="w-full rounded-xl border border-gray-300 px-3 py-2">
                     </div>
-
                 </div>
             </div>
 
-            {{-- Image --}}
-            <div>
-                <label class="mb-2 block text-sm font-semibold text-gray-700">
-                    Product Image
-                </label>
+            {{-- Main Product Image --}}
+            <div class="border-t border-gray-200 pt-5">
+                <label class="mb-2 block text-sm font-semibold text-gray-700">Main Product Image</label>
 
                 <input type="file" name="image" id="image"
                     accept="image/jpeg,image/png,image/webp"
@@ -229,6 +186,28 @@
 
                 <img id="imagePreview" src="" alt="Product Preview"
                     class="mt-3 hidden h-28 w-28 rounded-xl border border-gray-200 object-cover">
+            </div>
+
+            {{-- Product Gallery --}}
+            <div class="border-t border-gray-200 pt-5">
+                <h3 class="mb-2 font-bold text-gray-900">Product Gallery Images</h3>
+
+                <p class="mb-3 text-xs text-gray-500">
+                    Save the product first. Then upload up to 10 images per upload, maximum 5MB each.
+                </p>
+
+                <input type="file" id="galleryImages"
+                    multiple accept="image/jpeg,image/png,image/webp"
+                    class="w-full rounded-xl border border-gray-300 p-3">
+
+                <div id="galleryPreview"
+                    class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
+                </div>
+
+                <button type="button" id="uploadGalleryBtn"
+                    class="mt-3 hidden rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    Upload Gallery Images
+                </button>
             </div>
 
             {{-- Options --}}
@@ -262,7 +241,6 @@
         </form>
     </div>
 </div>
-
 @endsection
 
 @push('scripts')
@@ -278,7 +256,12 @@ window.addEventListener('jquery:ready', function () {
         data: @json(route('admin.products.data')),
         store: @json(route('admin.products.store')),
         update: @json(route('admin.products.update', ['product' => '__ID__'])),
-        destroy: @json(route('admin.products.destroy', ['product' => '__ID__']))
+        destroy: @json(route('admin.products.destroy', ['product' => '__ID__'])),
+        galleryStore: @json(route('admin.products.images.store', ['product' => '__ID__'])),
+        galleryDestroy: @json(route('admin.products.images.destroy', [
+            'product' => '__PRODUCT__',
+            'image' => '__IMAGE__'
+        ]))
     };
 
     function modal(show = true) {
@@ -287,24 +270,63 @@ window.addEventListener('jquery:ready', function () {
             .toggleClass('flex', show);
     }
 
+    function escapeHtml(value) {
+        return $('<div>').text(value ?? '').html();
+    }
+
     function updateSummary(products) {
         $('#totalProducts').text(products.length);
         $('#activeProducts').text(products.filter(p => p.is_active).length);
         $('#inactiveProducts').text(products.filter(p => !p.is_active).length);
-
         $('#lowStockProducts').text(
             products.filter(p => Number(p.stock_quantity) <= 5).length
         );
     }
 
-    function refreshTable() {
+    function refreshTable(callback = null) {
         if (table) {
-            table.ajax.reload(null, false);
+            table.ajax.reload(callback, false);
         }
     }
 
-    function escapeHtml(value) {
-        return $('<div>').text(value ?? '').html();
+    function getProduct(productId) {
+        return table.rows().data().toArray().find(
+            item => Number(item.id) === Number(productId)
+        );
+    }
+
+    function renderGalleryImages(images, productId) {
+        const container = $('#galleryPreview');
+        container.empty();
+
+        if (!images || images.length === 0) {
+            container.html(
+                '<p class="col-span-full text-sm text-gray-400">No gallery images uploaded yet.</p>'
+            );
+            return;
+        }
+
+        images.forEach(image => {
+            container.append(`
+                <div class="relative overflow-hidden rounded-lg border group">
+                    <img src="${escapeHtml(image.image)}"
+                        class="h-24 w-full object-cover"
+                        alt="Gallery image">
+
+                    <button type="button"
+                        class="deleteGalleryImage absolute right-1 top-1 rounded bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                        data-image-id="${Number(image.id)}"
+                        data-product-id="${Number(productId)}">
+                        Delete
+                    </button>
+                </div>
+            `);
+        });
+    }
+
+    function loadGalleryImages(productId) {
+        const product = getProduct(productId);
+        renderGalleryImages(product?.gallery_images || [], productId);
     }
 
     // DataTable
@@ -338,13 +360,8 @@ window.addEventListener('jquery:ready', function () {
                         <div class="text-xs text-gray-500">${escapeHtml(row.slug)}</div>`;
                 }
             },
-            {
-                data: 'sku'
-            },
-            {
-                data: 'category',
-                defaultContent: '-'
-            },
+            { data: 'sku' },
+            { data: 'category', defaultContent: '-' },
             {
                 data: 'brand',
                 defaultContent: '-',
@@ -372,10 +389,7 @@ window.addEventListener('jquery:ready', function () {
             {
                 data: 'stock_quantity',
                 render: function (value) {
-                    const color = Number(value) <= 5
-                        ? 'text-red-600'
-                        : 'text-gray-700';
-
+                    const color = Number(value) <= 5 ? 'text-red-600' : 'text-gray-700';
                     return `<span class="font-semibold ${color}">${value}</span>`;
                 }
             },
@@ -419,15 +433,18 @@ window.addEventListener('jquery:ready', function () {
             .attr('src', '')
             .addClass('hidden');
 
-        $('#is_active').prop('checked', true);
+        $('#galleryImages').val('');
+        $('#galleryPreview').empty();
+        $('#uploadGalleryBtn').addClass('hidden');
 
+        $('#is_active').prop('checked', true);
+        $('#is_featured').prop('checked', false);
         $('#brand_id').val('');
     }
 
-    // Open Create Modal
+    // Add Product
     $('#addProductBtn').on('click', function () {
         isEdit = false;
-
         resetForm();
 
         $('#modalTitle').text('Add Product');
@@ -441,7 +458,7 @@ window.addEventListener('jquery:ready', function () {
         modal(false);
     });
 
-    // Image Preview
+    // Main Image Preview
     $('#image').on('change', function () {
         const file = this.files[0];
 
@@ -452,6 +469,165 @@ window.addEventListener('jquery:ready', function () {
         }
     });
 
+    // Gallery Preview
+    $('#galleryImages').on('change', function () {
+        const files = Array.from(this.files);
+
+        $('#galleryPreview').empty();
+
+        if (!files.length) {
+            $('#uploadGalleryBtn').addClass('hidden');
+            return;
+        }
+
+        if (files.length > 10) {
+            toastr.error('Maximum 10 images allowed per upload.');
+            this.value = '';
+            $('#uploadGalleryBtn').addClass('hidden');
+            return;
+        }
+
+        let invalid = false;
+
+        files.forEach(file => {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                toastr.error(`${file.name}: Invalid image format.`);
+                invalid = true;
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                toastr.error(`${file.name}: Maximum file size is 5MB.`);
+                invalid = true;
+                return;
+            }
+
+            const imageUrl = URL.createObjectURL(file);
+
+            $('#galleryPreview').append(`
+                <div class="overflow-hidden rounded-lg border">
+                    <img src="${imageUrl}" class="h-24 w-full object-cover" alt="Preview">
+                </div>
+            `);
+        });
+
+        if (invalid) {
+            this.value = '';
+            $('#galleryPreview').empty();
+            $('#uploadGalleryBtn').addClass('hidden');
+            return;
+        }
+
+        $('#uploadGalleryBtn').removeClass('hidden');
+    });
+
+    // Upload Gallery Images
+    $('#uploadGalleryBtn').on('click', function () {
+        const productId = $('#productId').val();
+        const files = $('#galleryImages')[0].files;
+
+        if (!productId) {
+            toastr.warning('Save the product first.');
+            return;
+        }
+
+        if (!files.length) {
+            toastr.warning('Select gallery images first.');
+            return;
+        }
+
+        const formData = new FormData();
+
+        Array.from(files).forEach(file => {
+            formData.append('images[]', file);
+        });
+
+        const button = $(this);
+
+        button.prop('disabled', true).text('Uploading...');
+
+        $.ajax({
+            url: urls.galleryStore.replace('__ID__', productId),
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+
+            success: function (response) {
+                toastr.success(response.message || 'Gallery images uploaded successfully.');
+
+                $('#galleryImages').val('');
+                $('#uploadGalleryBtn').addClass('hidden');
+
+                refreshTable(function () {
+                    loadGalleryImages(productId);
+                });
+            },
+
+            error: function (xhr) {
+                const errors = xhr.responseJSON?.errors || {};
+
+                if (Object.keys(errors).length) {
+                    Object.values(errors).flat().forEach(message => toastr.error(message));
+                } else {
+                    toastr.error(xhr.responseJSON?.message || 'Gallery upload failed.');
+                }
+            },
+
+            complete: function () {
+                button.prop('disabled', false).text('Upload Gallery Images');
+            }
+        });
+    });
+
+    // Delete Gallery Image
+    $('#galleryPreview').on('click', '.deleteGalleryImage', function () {
+        const productId = $(this).data('product-id');
+        const imageId = $(this).data('image-id');
+
+        Swal.fire({
+            title: 'Delete Image?',
+            text: 'This gallery image will be permanently deleted.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'Yes, Delete'
+        }).then(result => {
+
+            if (!result.isConfirmed) return;
+
+            $.ajax({
+                url: urls.galleryDestroy
+                    .replace('__PRODUCT__', productId)
+                    .replace('__IMAGE__', imageId),
+
+                method: 'POST',
+                data: { _method: 'DELETE' },
+
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+
+                success: function (response) {
+                    toastr.success(response.message || 'Gallery image deleted successfully.');
+
+                    refreshTable(function () {
+                        loadGalleryImages(productId);
+                    });
+                },
+
+                error: function (xhr) {
+                    toastr.error(xhr.responseJSON?.message || 'Image deletion failed.');
+                }
+            });
+        });
+    });
+
     // Edit Product
     $('#productsTable').on('click', '.editProduct', function () {
         const row = table.row($(this).closest('tr')).data();
@@ -459,15 +635,12 @@ window.addEventListener('jquery:ready', function () {
         if (!row) return;
 
         isEdit = true;
-
         resetForm();
 
         $('#productId').val(row.id);
         $('#name').val(row.name);
         $('#sku').val(row.sku);
         $('#category_id').val(row.category_id);
-
-        // Select existing brand
         $('#brand_id').val(row.brand_id || '');
 
         $('#short_description').val(row.short_description);
@@ -485,6 +658,8 @@ window.addEventListener('jquery:ready', function () {
                 .attr('src', row.image)
                 .removeClass('hidden');
         }
+
+        renderGalleryImages(row.gallery_images || [], row.id);
 
         $('#modalTitle').text('Edit Product');
         $('#saveProductBtn').text('Update Product');
@@ -525,7 +700,7 @@ window.addEventListener('jquery:ready', function () {
             },
 
             success: function (response) {
-                toastr.success(response.message);
+                toastr.success(response.message || 'Product saved successfully.');
 
                 modal(false);
                 resetForm();
@@ -533,16 +708,12 @@ window.addEventListener('jquery:ready', function () {
             },
 
             error: function (xhr) {
-                if (xhr.status === 422) {
-                    const errors = xhr.responseJSON.errors || {};
+                const errors = xhr.responseJSON?.errors || {};
 
-                    Object.values(errors).flat().forEach(message => {
-                        toastr.error(message);
-                    });
+                if (Object.keys(errors).length) {
+                    Object.values(errors).flat().forEach(message => toastr.error(message));
                 } else {
-                    toastr.error(
-                        xhr.responseJSON?.message || 'Something went wrong.'
-                    );
+                    toastr.error(xhr.responseJSON?.message || 'Something went wrong.');
                 }
             },
 
@@ -567,7 +738,6 @@ window.addEventListener('jquery:ready', function () {
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
             confirmButtonText: 'Yes, Delete'
-
         }).then(result => {
 
             if (!result.isConfirmed) return;
@@ -582,14 +752,12 @@ window.addEventListener('jquery:ready', function () {
                 },
 
                 success: function (response) {
-                    toastr.success(response.message);
+                    toastr.success(response.message || 'Product deleted successfully.');
                     refreshTable();
                 },
 
                 error: function (xhr) {
-                    toastr.error(
-                        xhr.responseJSON?.message || 'Delete failed.'
-                    );
+                    toastr.error(xhr.responseJSON?.message || 'Delete failed.');
                 }
             });
         });

@@ -39,7 +39,7 @@ class ProductController extends Controller
      */
     public function data(): JsonResponse
     {
-        $products = Product::with(['category', 'brand'])
+        $products = Product::with(['category', 'brand', 'images'])
             ->latest()
             ->get()
             ->map(function (Product $product) {
@@ -58,6 +58,14 @@ class ProductController extends Controller
                     'image' => $product->image
                         ? Storage::url($product->image)
                         : null,
+
+                    'gallery_images' => $product->images->map(function ($image) {
+                        return [
+                            'id' => $image->id,
+                            'image' => Storage::url($image->image),
+                            'sort_order' => $image->sort_order,
+                        ];
+                    })->values(),
 
                     'price' => $product->price,
                     'discount_price' => $product->discount_price,
@@ -175,11 +183,11 @@ class ProductController extends Controller
 
         while (
             Product::where('slug', $slug)
-                ->when(
-                    $ignoreId,
-                    fn($query) => $query->where('id', '!=', $ignoreId)
-                )
-                ->exists()
+            ->when(
+                $ignoreId,
+                fn($query) => $query->where('id', '!=', $ignoreId)
+            )
+            ->exists()
         ) {
             $slug = $original . '-' . $counter++;
         }

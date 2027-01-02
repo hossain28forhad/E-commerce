@@ -108,6 +108,24 @@
                 </a>
 
 
+                {{-- Product Questions --}}
+                <a href="{{ route('admin.questions.index') }}"
+                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+    {{ request()->routeIs('admin.questions.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
+                    <span class="text-lg">❓</span>
+                    Product Questions
+                </a>
+
+                {{-- FAQ Management --}}
+                <a href="{{ route('admin.faqs.index') }}"
+                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition
+    {{ request()->routeIs('admin.faqs.*') ? 'bg-red-50 text-red-600' : 'text-gray-600 hover:bg-gray-50 hover:text-red-600' }}">
+                    <span class="text-lg">❔</span>
+                    FAQ Management
+                </a>
+
+
+
             </nav>
 
             {{-- Sidebar Footer --}}

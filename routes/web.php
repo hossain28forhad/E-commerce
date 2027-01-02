@@ -31,6 +31,7 @@ use App\Http\Controllers\Customer\ProductQuestionController;
 use App\Http\Controllers\Admin\ProductQuestionController as AdminProductQuestionController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\FaqController as PublicFaqController;
+use App\Http\Controllers\Admin\ProductImageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -239,6 +240,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->name('toggle-status');
             Route::delete('/{faq}', [FaqController::class, 'destroy'])->name('destroy');
         });
+
+        Route::prefix('products/{product}/images')
+            ->name('products.images.')
+            ->controller(ProductImageController::class)
+            ->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::delete('/{image}', 'destroy')->name('destroy');
+                Route::put('/reorder', 'reorder')->name('reorder');
+            });
     });
 });
 

@@ -142,6 +142,7 @@ class StorefrontController extends Controller
         $product = Product::with([
             'category',
             'brand',
+            'images',
             'variations' => fn($query) => $query->where('is_active', true),
         ])
             ->where('slug', $slug)
