@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\StockMovement;
 
 class PurchaseController extends Controller
 {
@@ -24,6 +25,7 @@ class PurchaseController extends Controller
 
         return view('admin.purchases.index', compact('purchases'));
     }
+
 
     public function create()
     {
@@ -44,11 +46,34 @@ class PurchaseController extends Controller
                 'is_active',
             ]);
 
+        // Prepare product data for JavaScript.
+        $productData = $products->map(function ($product) {
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'has_variations' => $product->variations->isNotEmpty(),
+
+                'variations' => $product->variations->map(function ($variation) {
+                    return [
+                        'id' => $variation->id,
+                        'sku' => $variation->sku,
+                        'size' => $variation->size,
+                        'color' => $variation->color,
+                        'stock' => $variation->stock_quantity,
+                        'active' => (bool) $variation->is_active,
+                    ];
+                })->values()->all(),
+            ];
+        })->values()->all();
+
         return view('admin.purchases.create', compact(
             'suppliers',
-            'products'
+            'products',
+            'productData'
         ));
     }
+
 
     public function store(Request $request)
     {
@@ -164,6 +189,19 @@ class PurchaseController extends Controller
                     'purchase_id' => $purchase->id,
                     'product_id' => $product->id,
                     'variation_id' => $variation?->id,
+
+                    // Product snapshot
+                    'product_name' => $product->name,
+                    'product_sku' => $variation?->sku ?? $product->sku,
+
+                    // Variation snapshot
+                    'variation_details' => $variation
+                        ? collect([
+                            $variation->size ? 'Size: ' . $variation->size : null,
+                            $variation->color ? 'Color: ' . $variation->color : null,
+                        ])->filter()->implode(', ')
+                        : null,
+
                     'quantity' => $quantity,
                     'unit_cost' => $unitCost,
                     'subtotal' => $lineTotal,
@@ -195,5 +233,110 @@ class PurchaseController extends Controller
         ]);
 
         return view('admin.purchases.show', compact('purchase'));
+    }
+
+
+    public function receive(Purchase $purchase)
+    {
+        DB::transaction(function () use ($purchase) {
+
+            // Lock purchase to prevent duplicate receiving.
+            $purchase = Purchase::whereKey($purchase->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Only draft purchases can be received.
+            if ($purchase->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'purchase' => 'This purchase has already been received or cannot be received.',
+                ]);
+            }
+
+            $items = PurchaseItem::where('purchase_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'purchase' => 'Cannot receive a purchase without items.',
+                ]);
+            }
+
+            foreach ($items as $item) {
+
+                // Lock product.
+                $product = Product::whereKey($item->product_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (!$product->is_active) {
+                    throw ValidationException::withMessages([
+                        'purchase' => "Product {$product->name} is inactive.",
+                    ]);
+                }
+
+                if ($item->variation_id) {
+
+                    // Receive variation stock.
+                    $variation = ProductVariation::whereKey($item->variation_id)
+                        ->where('product_id', $product->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if (!$variation->is_active) {
+                        throw ValidationException::withMessages([
+                            'purchase' => "A variation of {$product->name} is inactive.",
+                        ]);
+                    }
+
+                    $previousQuantity = (int) $variation->stock_quantity;
+                    $newQuantity = $previousQuantity + (int) $item->quantity;
+
+                    $variation->update([
+                        'stock_quantity' => $newQuantity,
+                    ]);
+                } else {
+
+                    // Products with variations must receive variation stock.
+                    if ($product->variations()->exists()) {
+                        throw ValidationException::withMessages([
+                            'purchase' => "A variation is required for {$product->name}.",
+                        ]);
+                    }
+
+                    // Receive main product stock.
+                    $previousQuantity = (int) $product->stock_quantity;
+                    $newQuantity = $previousQuantity + (int) $item->quantity;
+
+                    $product->update([
+                        'stock_quantity' => $newQuantity,
+                    ]);
+                }
+
+                // Record stock movement.
+                StockMovement::create([
+                    'product_id' => $product->id,
+                    'variation_id' => $item->variation_id,
+                    'purchase_id' => $purchase->id,
+                    'user_id' => auth()->id(),
+                    'type' => 'purchase',
+                    'quantity' => (int) $item->quantity,
+                    'previous_quantity' => $previousQuantity,
+                    'new_quantity' => $newQuantity,
+                    'reason' => 'purchase',
+                    'note' => 'Stock received from purchase: ' . $purchase->purchase_number,
+                ]);
+            }
+
+            // Mark purchase as received.
+            $purchase->update([
+                'status' => 'received',
+                'received_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.purchases.show', $purchase)
+            ->with('success', 'Purchase received successfully. Inventory stock has been updated.');
     }
 }

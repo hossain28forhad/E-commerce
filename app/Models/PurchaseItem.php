@@ -11,6 +11,11 @@ class PurchaseItem extends Model
         'purchase_id',
         'product_id',
         'variation_id',
+
+        'product_name',
+        'product_sku',
+        'variation_details',
+
         'quantity',
         'unit_cost',
         'subtotal',
@@ -40,4 +45,3 @@ class PurchaseItem extends Model
         return $this->belongsTo(ProductVariation::class);
     }
 }
-

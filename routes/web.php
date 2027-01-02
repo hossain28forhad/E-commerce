@@ -245,6 +245,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Purchase Management
         Route::resource('purchases', PurchaseController::class)
             ->only(['index', 'create', 'store', 'show']);
+
+        Route::patch('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])
+            ->name('purchases.receive');
     });
 });
 

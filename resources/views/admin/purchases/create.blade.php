@@ -14,20 +14,20 @@
         </div>
 
         <a href="{{ route('admin.purchases.index') }}"
-           class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
             Back to Purchases
         </a>
     </div>
 
     @if($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <p class="font-semibold">Please fix the following errors:</p>
-            <ul class="mt-2 list-inside list-disc">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
+    <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <p class="font-semibold">Please fix the following errors:</p>
+        <ul class="mt-2 list-inside list-disc">
+            @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
     @endif
 
     <form action="{{ route('admin.purchases.store') }}" method="POST" id="purchaseForm">
@@ -45,13 +45,13 @@
                     </label>
 
                     <select name="supplier_id" required
-                            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:outline-none">
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:outline-none">
                         <option value="">Select Supplier</option>
                         @foreach($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}"
-                                {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
-                                {{ $supplier->company_name }}
-                            </option>
+                        <option value="{{ $supplier->id }}"
+                            {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
+                            {{ $supplier->company_name }}
+                        </option>
                         @endforeach
                     </select>
                 </div>
@@ -62,10 +62,10 @@
                     </label>
 
                     <input type="date"
-                           name="purchase_date"
-                           value="{{ old('purchase_date', now()->format('Y-m-d')) }}"
-                           required
-                           class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:outline-none">
+                        name="purchase_date"
+                        value="{{ old('purchase_date', now()->format('Y-m-d')) }}"
+                        required
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:outline-none">
                 </div>
 
                 <div class="md:col-span-2">
@@ -74,8 +74,8 @@
                     </label>
 
                     <textarea name="notes" rows="2"
-                              placeholder="Optional purchase notes..."
-                              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:outline-none">{{ old('notes') }}</textarea>
+                        placeholder="Optional purchase notes..."
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:outline-none">{{ old('notes') }}</textarea>
                 </div>
             </div>
         </div>
@@ -90,7 +90,7 @@
                 </div>
 
                 <button type="button" id="addItem"
-                        class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
+                    class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
                     + Add Product
                 </button>
             </div>
@@ -115,78 +115,65 @@
         {{-- Submit --}}
         <div class="mt-6 flex flex-col-reverse justify-end gap-3 sm:flex-row">
             <a href="{{ route('admin.purchases.index') }}"
-               class="rounded-lg border border-gray-300 bg-white px-5 py-3 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                class="rounded-lg border border-gray-300 bg-white px-5 py-3 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
 
             <button type="submit"
-                    class="rounded-lg bg-red-600 px-6 py-3 text-sm font-semibold text-white hover:bg-red-700">
+                class="rounded-lg bg-red-600 px-6 py-3 text-sm font-semibold text-white hover:bg-red-700">
                 Create Purchase
             </button>
         </div>
     </form>
 </div>
 
+
+
+
 {{-- Product Data --}}
-<script type="application/json" id="purchaseProductData">
-@json($products->map(function ($product) {
-    return [
-        'id' => $product->id,
-        'name' => $product->name,
-        'sku' => $product->sku,
-        'has_variations' => $product->variations->isNotEmpty(),
-        'variations' => $product->variations->map(function ($variation) {
-            return [
-                'id' => $variation->id,
-                'sku' => $variation->sku,
-                'size' => $variation->size,
-                'color' => $variation->color,
-                'stock' => $variation->stock_quantity,
-                'active' => $variation->is_active,
-            ];
-        })->values(),
-    ];
-})->values())
+<script>
+    window.purchaseProductData = @js($productData);
 </script>
 
+
+
+
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
 
-    const products = JSON.parse(
-        document.getElementById('purchaseProductData').textContent
-    );
+        const products = window.purchaseProductData || [];
 
-    const container = document.getElementById('purchaseItems');
-    const addButton = document.getElementById('addItem');
+        const container = document.getElementById('purchaseItems');
+        const addButton = document.getElementById('addItem');
 
-    let rowIndex = 0;
+        let rowIndex = 0;
 
-    function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"']/g, function (char) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[char];
-        });
-    }
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function(char) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                } [char];
+            });
+        }
 
-    function addRow() {
-        const index = rowIndex++;
+        function addRow() {
+            const index = rowIndex++;
 
-        const productOptions = products.map(product => `
+            const productOptions = products.map(product => `
             <option value="${product.id}">
                 ${escapeHtml(product.name)} (${escapeHtml(product.sku || 'No SKU')})
             </option>
         `).join('');
 
-        const row = document.createElement('div');
+            const row = document.createElement('div');
 
-        row.className = 'purchase-item-row rounded-xl border border-gray-200 bg-gray-50 p-4';
+            row.className = 'purchase-item-row rounded-xl border border-gray-200 bg-gray-50 p-4';
 
-        row.innerHTML = `
+            row.innerHTML = `
             <div class="flex items-center justify-between gap-3">
                 <h3 class="text-sm font-bold text-gray-800">Purchase Item</h3>
                 <button type="button" class="remove-item text-sm font-semibold text-red-600 hover:text-red-700">
@@ -234,104 +221,104 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
         `;
 
-        container.appendChild(row);
+            container.appendChild(row);
 
-        row.querySelector('.remove-item').addEventListener('click', function () {
-            row.remove();
+            row.querySelector('.remove-item').addEventListener('click', function() {
+                row.remove();
+                calculateTotal();
+            });
+
+            row.querySelector('.product-select').addEventListener('change', function() {
+                updateVariations(row, this.value);
+            });
+
+            row.querySelector('.variation-select').addEventListener('change', function() {
+                const selectedProduct = products.find(p =>
+                    String(p.id) === row.querySelector('.product-select').value
+                );
+
+                const variation = selectedProduct?.variations.find(v =>
+                    String(v.id) === this.value
+                );
+
+                if (variation) {
+                    row.querySelector('.cost-input').value = '0.00';
+                }
+            });
+
+            row.querySelectorAll('.quantity-input, .cost-input').forEach(input => {
+                input.addEventListener('input', calculateTotal);
+            });
+
             calculateTotal();
-        });
+        }
 
-        row.querySelector('.product-select').addEventListener('change', function () {
-            updateVariations(row, this.value);
-        });
+        function updateVariations(row, productId) {
+            const product = products.find(p => String(p.id) === String(productId));
 
-        row.querySelector('.variation-select').addEventListener('change', function () {
-            const selectedProduct = products.find(p =>
-                String(p.id) === row.querySelector('.product-select').value
-            );
+            const wrapper = row.querySelector('.variation-wrapper');
+            const select = row.querySelector('.variation-select');
 
-            const variation = selectedProduct?.variations.find(v =>
-                String(v.id) === this.value
-            );
+            select.innerHTML = '<option value="">Select Variation</option>';
+            select.required = false;
 
-            if (variation) {
-                row.querySelector('.cost-input').value = '0.00';
+            if (!product || !product.has_variations) {
+                wrapper.classList.add('hidden');
+                select.value = '';
+                calculateTotal();
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+            select.required = true;
+
+            product.variations.filter(v => v.active).forEach(variation => {
+                const option = document.createElement('option');
+                option.value = variation.id;
+
+                option.textContent = [
+                    variation.size,
+                    variation.color,
+                    variation.sku
+                ].filter(Boolean).join(' / ');
+
+                select.appendChild(option);
+            });
+
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            let itemCount = 0;
+
+            container.querySelectorAll('.purchase-item-row').forEach(row => {
+                const quantity = Number(row.querySelector('.quantity-input').value) || 0;
+                const cost = Number(row.querySelector('.cost-input').value) || 0;
+
+                const lineTotal = quantity * cost;
+
+                row.querySelector('.line-total').textContent =
+                    '৳ ' + lineTotal.toFixed(2);
+
+                total += lineTotal;
+                itemCount += 1;
+            });
+
+            document.getElementById('grandTotal').textContent = total.toFixed(2);
+            document.getElementById('totalItems').textContent = itemCount;
+        }
+
+        addButton.addEventListener('click', addRow);
+
+        document.getElementById('purchaseForm').addEventListener('submit', function(event) {
+            if (container.querySelectorAll('.purchase-item-row').length === 0) {
+                event.preventDefault();
+                alert('Please add at least one purchase item.');
             }
         });
 
-        row.querySelectorAll('.quantity-input, .cost-input').forEach(input => {
-            input.addEventListener('input', calculateTotal);
-        });
-
-        calculateTotal();
-    }
-
-    function updateVariations(row, productId) {
-        const product = products.find(p => String(p.id) === String(productId));
-
-        const wrapper = row.querySelector('.variation-wrapper');
-        const select = row.querySelector('.variation-select');
-
-        select.innerHTML = '<option value="">Select Variation</option>';
-        select.required = false;
-
-        if (!product || !product.has_variations) {
-            wrapper.classList.add('hidden');
-            select.value = '';
-            calculateTotal();
-            return;
-        }
-
-        wrapper.classList.remove('hidden');
-        select.required = true;
-
-        product.variations.filter(v => v.active).forEach(variation => {
-            const option = document.createElement('option');
-            option.value = variation.id;
-
-            option.textContent = [
-                variation.size,
-                variation.color,
-                variation.sku
-            ].filter(Boolean).join(' / ');
-
-            select.appendChild(option);
-        });
-
-        calculateTotal();
-    }
-
-    function calculateTotal() {
-        let total = 0;
-        let itemCount = 0;
-
-        container.querySelectorAll('.purchase-item-row').forEach(row => {
-            const quantity = Number(row.querySelector('.quantity-input').value) || 0;
-            const cost = Number(row.querySelector('.cost-input').value) || 0;
-
-            const lineTotal = quantity * cost;
-
-            row.querySelector('.line-total').textContent =
-                '৳ ' + lineTotal.toFixed(2);
-
-            total += lineTotal;
-            itemCount += 1;
-        });
-
-        document.getElementById('grandTotal').textContent = total.toFixed(2);
-        document.getElementById('totalItems').textContent = itemCount;
-    }
-
-    addButton.addEventListener('click', addRow);
-
-    document.getElementById('purchaseForm').addEventListener('submit', function (event) {
-        if (container.querySelectorAll('.purchase-item-row').length === 0) {
-            event.preventDefault();
-            alert('Please add at least one purchase item.');
-        }
+        addRow();
     });
-
-    addRow();
-});
 </script>
 @endsection

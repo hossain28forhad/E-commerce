@@ -141,6 +141,17 @@
                     Supplier Management
                 </a>
 
+                {{-- Purchase Management --}}
+                <a href="{{ route('admin.purchases.index') }}"
+                    class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition
+    {{ request()->routeIs('admin.purchases.*')
+        ? 'bg-red-50 text-red-600'
+        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+
+                    <i class="fa-solid fa-cart-shopping w-5 text-center"></i>
+                    Purchase Management
+                </a>
+
             </nav>
 
             {{-- Sidebar Footer --}}
